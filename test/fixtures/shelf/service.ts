@@ -113,6 +113,9 @@ export const handlers: Record<string, Handler> = {
   adminReport() {
     return 'all good';
   },
+  noTags() {
+    return null;
+  },
   async addShelf({ tx, args }) {
     const [row] = await tx`insert into shelf (id, name) values (${newId()}, ${args.name}) returning id, name`;
     return row;

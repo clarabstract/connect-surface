@@ -206,7 +206,7 @@ caller's own cache may keep it.
 | Outcome (runner) | Connect code | HTTP (Connect protocol) | Body |
 | --- | --- | --- | --- |
 | A declared error | `failed_precondition` | 400 | its `message`, and a detail of the error's type (`shelf.v1.TitleTaken`) holding its fields |
-| `NotFound` in a payload, or a query for one record that found none | `not_found` | 404 | its `message` (`Nothing in this tenant has that ID.` for the query), and a `NotFound` detail |
+| `NotFound` in a payload, or a query for one record (a nullable entity) that found none; any other null result is a success with its field unset | `not_found` | 404 | its `message` (`Nothing in this tenant has that ID.` for the query), and a `NotFound` detail |
 | Bad input (malformed values, a handler's `badInput`) | `invalid_argument` | 400 | the runner's message |
 | A role or scope not allowed | `permission_denied` | 403 | the runner's message |
 | An unexpected failure | `internal` | 500 | `Unexpected error.`; the cause is logged |
@@ -238,8 +238,8 @@ doesn't exist, a wrong HTTP method and a wrong content type all get the same
 401, so a caller without a token can't tell which methods exist. With one, an
 unknown method is `unimplemented` (501, or `grpc-status: 12`), answered and
 closed like the refusals above, and a wrong HTTP method or content type is
-connect-node's 405 or 415. A token check that throws is logged as graphql-surface's
-`logAuthenticateFailure` does.
+connect-node's 405 or 415. A token check that throws is logged by jwt-tenant-auth's
+`logAuthenticateFailure`.
 
 The reason the check isn't in connect-node's `requestGate`: connect-node
 answers 404, 405 and 415 before the gate runs, so a caller without a token
@@ -266,7 +266,7 @@ refusal itself instead, with connect-es's own error encoders.
   only once the token check and the stated length have passed. This needs the
   server's `checkContinue` event routed to `handle`.
 - **Pipelining:** requests on one connection are handled in turn with
-  graphql-surface's `takeRequestInTurn`, so nothing pipelined behind a
+  node-http-refusal's `takeRequestInTurn`, so nothing pipelined behind a
   refusal runs.
 - **How long a body may take** is the host's `requestTimeout`.
 

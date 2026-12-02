@@ -41,7 +41,8 @@
     "@wundergraph/protographic": "0.25.0",
     "graphql": "16.15.0",
     "graphql-command-runner": "0.1.0",
-    "graphql-surface": "0.1.0"
+    "jwt-tenant-auth": "0.1.0",
+    "node-http-refusal": "0.1.0"
   },
   "peerDependenciesMeta": {
     "@wundergraph/protographic": {
@@ -57,8 +58,8 @@
     "embedded-postgres": "18.7.0-beta.19",
     "graphql": "16.15.0",
     "graphql-command-runner": "file:../graphql-command-runner",
-    "graphql-surface": "file:../graphql-surface",
     "jwt-tenant-auth": "file:../jwt-tenant-auth",
+    "node-http-refusal": "file:../node-http-refusal",
     "postgres": "4.1.1",
     "typescript": "6.0.3"
   }

@@ -31,6 +31,11 @@ service ShelfService {
   // Marks an item seen. Repeating it changes nothing further.
   rpc MarkSeen(MarkSeenRequest) returns (MarkSeenResponse) {}
 
+  // A list that may be null, and is: a success carrying null, never not found.
+  rpc NoTags(NoTagsRequest) returns (NoTagsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
   // Removes an item.
   rpc RemoveItem(RemoveItemRequest) returns (RemoveItemResponse) {}
 
@@ -118,6 +123,17 @@ message ItemsResponse {
 
 message MarkSeenRequest {
   string id = 1;
+}
+
+message NoTagsRequest {
+}
+
+message NoTagsResponse {
+  message NoTagsList {
+    repeated string items = 1;
+  }
+  // A list that may be null, and is: a success carrying null, never not found.
+  NoTagsList no_tags = 1;
 }
 
 message RemoveItemRequest {

@@ -75,6 +75,11 @@ for (const way of WAYS) {
       assert.equal(missing.findDetails(NotFoundSchema)[0]?.message, 'No item has that ID.');
     });
 
+    test('a null result that is not an entity is a success, its presence holder left unset', async () => {
+      const answer = await service.client(way, member).noTags({});
+      assert.equal(answer.noTags, undefined, 'null, not an empty list');
+    });
+
     test('a query for an ID that matches nothing is not found', async () => {
       const error = await refusal(service.client(way, member).item({ id: '0'.repeat(26) }));
       assert.equal(error.code, Code.NotFound);

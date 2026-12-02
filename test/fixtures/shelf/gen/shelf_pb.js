@@ -9,7 +9,7 @@ import { file_google_protobuf_wrappers } from "@bufbuild/protobuf/wkt";
  * Describes the file shelf.proto.
  */
 export const file_shelf = /*@__PURE__*/
-  fileDesc("CgtzaGVsZi5wcm90bxIIc2hlbGYudjEimAEKDkFkZEl0ZW1SZXF1ZXN0Eh8KBGl0ZW0YASABKAsyES5zaGVsZi52MS5OZXdJdGVtEi4KCHNoZWxmX2lkGAIgASgLMhwuZ29vZ2xlLnByb3RvYnVmLlN0cmluZ1ZhbHVlEjUKD2lkZW1wb3RlbmN5X2tleRgDIAEoCzIcLmdvb2dsZS5wcm90b2J1Zi5TdHJpbmdWYWx1ZSKTAgoHTmV3SXRlbRINCgV0aXRsZRgBIAEoCRIcCgRraW5kGAIgASgOMg4uc2hlbGYudjEuS2luZBIQCghhZGRlZF9vbhgDIAEoCRIrCgVwcmljZRgEIAEoCzIcLmdvb2dsZS5wcm90b2J1Zi5TdHJpbmdWYWx1ZRIqCgRub3RlGAUgASgLMhwuZ29vZ2xlLnByb3RvYnVmLlN0cmluZ1ZhbHVlEisKBnJhdGluZxgGIAEoCzIbLmdvb2dsZS5wcm90b2J1Zi5JbnQzMlZhbHVlEigKBHRhZ3MYByABKAsyGi5zaGVsZi52MS5OZXdJdGVtLlRhZ3NMaXN0GhkKCFRhZ3NMaXN0Eg0KBWl0ZW1zGAEgAygJIl8KF0FkZEl0ZW1UaGVuVGhyb3dSZXF1ZXN0Eg0KBXRpdGxlGAEgASgJEjUKD2lkZW1wb3RlbmN5X2tleRgCIAEoCzIcLmdvb2dsZS5wcm90b2J1Zi5TdHJpbmdWYWx1ZSJWCg9BZGRTaGVsZlJlcXVlc3QSDAoEbmFtZRgBIAEoCRI1Cg9pZGVtcG90ZW5jeV9rZXkYAiABKAsyHC5nb29nbGUucHJvdG9idWYuU3RyaW5nVmFsdWUiFAoSQWRtaW5SZXBvcnRSZXF1ZXN0IkkKE0FkbWluUmVwb3J0UmVzcG9uc2USMgoMYWRtaW5fcmVwb3J0GAEgASgLMhwuZ29vZ2xlLnByb3RvYnVmLlN0cmluZ1ZhbHVlIhkKC0l0ZW1SZXF1ZXN0EgoKAmlkGAEgASgJIosBCgxJdGVtc1JlcXVlc3QSLwoFa2luZHMYASABKAsyIC5zaGVsZi52MS5JdGVtc1JlcXVlc3QuS2luZHNMaXN0Eh4KBmV4Y2VwdBgCIAEoDjIOLnNoZWxmLnYxLktpbmQaKgoJS2luZHNMaXN0Eh0KBWl0ZW1zGAEgAygOMg4uc2hlbGYudjEuS2luZCLAAwoNSXRlbXNSZXNwb25zZRIsCgVpdGVtcxgBIAMoCzIdLnNoZWxmLnYxLkl0ZW1zUmVzcG9uc2UuSXRlbXMagAMKBUl0ZW1zEgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJEhwKBGtpbmQYAyABKA4yDi5zaGVsZi52MS5LaW5kEjIKBXNoZWxmGAQgASgLMiMuc2hlbGYudjEuSXRlbXNSZXNwb25zZS5JdGVtcy5TaGVsZhIQCghhZGRlZF9vbhgFIAEoCRIrCgVwcmljZRgGIAEoCzIcLmdvb2dsZS5wcm90b2J1Zi5TdHJpbmdWYWx1ZRIqCgRub3RlGAcgASgLMhwuZ29vZ2xlLnByb3RvYnVmLlN0cmluZ1ZhbHVlEisKBnJhdGluZxgIIAEoCzIbLmdvb2dsZS5wcm90b2J1Zi5JbnQzMlZhbHVlEgwKBHNlZW4YCSABKAgSNAoEdGFncxgKIAEoCzImLnNoZWxmLnYxLkl0ZW1zUmVzcG9uc2UuSXRlbXMuVGFnc0xpc3QaEwoFU2hlbGYSCgoCaWQYASABKAkaGQoIVGFnc0xpc3QSDQoFaXRlbXMYASADKAkiHQoPTWFya1NlZW5SZXF1ZXN0EgoKAmlkGAEgASgJIlYKEVJlbW92ZUl0ZW1SZXF1ZXN0EgoKAmlkGAEgASgJEjUKD2lkZW1wb3RlbmN5X2tleRgCIAEoCzIcLmdvb2dsZS5wcm90b2J1Zi5TdHJpbmdWYWx1ZSJlChFSZW5hbWVJdGVtUmVxdWVzdBIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRI1Cg9pZGVtcG90ZW5jeV9rZXkYAyABKAsyHC5nb29nbGUucHJvdG9idWYuU3RyaW5nVmFsdWUiDwoNV2hvYW1pUmVxdWVzdCLDAwoPQWRkSXRlbVJlc3BvbnNlEiwKBGl0ZW0YASABKAsyHi5zaGVsZi52MS5BZGRJdGVtUmVzcG9uc2UuSXRlbRqBAwoESXRlbRIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIcCgRraW5kGAMgASgOMg4uc2hlbGYudjEuS2luZBIzCgVzaGVsZhgEIAEoCzIkLnNoZWxmLnYxLkFkZEl0ZW1SZXNwb25zZS5JdGVtLlNoZWxmEhAKCGFkZGVkX29uGAUgASgJEisKBXByaWNlGAYgASgLMhwuZ29vZ2xlLnByb3RvYnVmLlN0cmluZ1ZhbHVlEioKBG5vdGUYByABKAsyHC5nb29nbGUucHJvdG9idWYuU3RyaW5nVmFsdWUSKwoGcmF0aW5nGAggASgLMhsuZ29vZ2xlLnByb3RvYnVmLkludDMyVmFsdWUSDAoEc2VlbhgJIAEoCBI1CgR0YWdzGAogASgLMicuc2hlbGYudjEuQWRkSXRlbVJlc3BvbnNlLkl0ZW0uVGFnc0xpc3QaEwoFU2hlbGYSCgoCaWQYASABKAkaGQoIVGFnc0xpc3QSDQoFaXRlbXMYASADKAki5wMKGEFkZEl0ZW1UaGVuVGhyb3dSZXNwb25zZRI1CgRpdGVtGAEgASgLMicuc2hlbGYudjEuQWRkSXRlbVRoZW5UaHJvd1Jlc3BvbnNlLkl0ZW0akwMKBEl0ZW0SCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSHAoEa2luZBgDIAEoDjIOLnNoZWxmLnYxLktpbmQSPAoFc2hlbGYYBCABKAsyLS5zaGVsZi52MS5BZGRJdGVtVGhlblRocm93UmVzcG9uc2UuSXRlbS5TaGVsZhIQCghhZGRlZF9vbhgFIAEoCRIrCgVwcmljZRgGIAEoCzIcLmdvb2dsZS5wcm90b2J1Zi5TdHJpbmdWYWx1ZRIqCgRub3RlGAcgASgLMhwuZ29vZ2xlLnByb3RvYnVmLlN0cmluZ1ZhbHVlEisKBnJhdGluZxgIIAEoCzIbLmdvb2dsZS5wcm90b2J1Zi5JbnQzMlZhbHVlEgwKBHNlZW4YCSABKAgSPgoEdGFncxgKIAEoCzIwLnNoZWxmLnYxLkFkZEl0ZW1UaGVuVGhyb3dSZXNwb25zZS5JdGVtLlRhZ3NMaXN0GhMKBVNoZWxmEgoKAmlkGAEgASgJGhkKCFRhZ3NMaXN0Eg0KBWl0ZW1zGAEgAygJIiwKEEFkZFNoZWxmUmVzcG9uc2USCgoCaWQYASABKAkSDAoEbmFtZRgCIAEoCSL5AgoMSXRlbVJlc3BvbnNlEgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJEhwKBGtpbmQYAyABKA4yDi5zaGVsZi52MS5LaW5kEisKBXNoZWxmGAQgASgLMhwuc2hlbGYudjEuSXRlbVJlc3BvbnNlLlNoZWxmEhAKCGFkZGVkX29uGAUgASgJEisKBXByaWNlGAYgASgLMhwuZ29vZ2xlLnByb3RvYnVmLlN0cmluZ1ZhbHVlEioKBG5vdGUYByABKAsyHC5nb29nbGUucHJvdG9idWYuU3RyaW5nVmFsdWUSKwoGcmF0aW5nGAggASgLMhsuZ29vZ2xlLnByb3RvYnVmLkludDMyVmFsdWUSDAoEc2VlbhgJIAEoCBItCgR0YWdzGAogASgLMh8uc2hlbGYudjEuSXRlbVJlc3BvbnNlLlRhZ3NMaXN0GhMKBVNoZWxmEgoKAmlkGAEgASgJGhkKCFRhZ3NMaXN0Eg0KBWl0ZW1zGAEgAygJIjwKEE1hcmtTZWVuUmVzcG9uc2USKAoCaWQYASABKAsyHC5nb29nbGUucHJvdG9idWYuU3RyaW5nVmFsdWUiPgoSUmVtb3ZlSXRlbVJlc3BvbnNlEigKAmlkGAEgASgLMhwuZ29vZ2xlLnByb3RvYnVmLlN0cmluZ1ZhbHVlIj4KElJlbmFtZUl0ZW1SZXNwb25zZRIoCgJpZBgBIAEoCzIcLmdvb2dsZS5wcm90b2J1Zi5TdHJpbmdWYWx1ZSJDCg5XaG9hbWlSZXNwb25zZRIRCgl0ZW5hbnRfaWQYASABKAkSDwoHdXNlcl9pZBgCIAEoCRINCgVyb2xlcxgDIAEoCSIbCghOb3RGb3VuZBIPCgdtZXNzYWdlGAEgASgJIsADCgpUaXRsZVRha2VuEg8KB21lc3NhZ2UYASABKAkSJwoEaXRlbRgCIAEoCzIZLnNoZWxmLnYxLlRpdGxlVGFrZW4uSXRlbRr3AgoESXRlbRIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIcCgRraW5kGAMgASgOMg4uc2hlbGYudjEuS2luZBIuCgVzaGVsZhgEIAEoCzIfLnNoZWxmLnYxLlRpdGxlVGFrZW4uSXRlbS5TaGVsZhIQCghhZGRlZF9vbhgFIAEoCRIrCgVwcmljZRgGIAEoCzIcLmdvb2dsZS5wcm90b2J1Zi5TdHJpbmdWYWx1ZRIqCgRub3RlGAcgASgLMhwuZ29vZ2xlLnByb3RvYnVmLlN0cmluZ1ZhbHVlEisKBnJhdGluZxgIIAEoCzIbLmdvb2dsZS5wcm90b2J1Zi5JbnQzMlZhbHVlEgwKBHNlZW4YCSABKAgSMAoEdGFncxgKIAEoCzIiLnNoZWxmLnYxLlRpdGxlVGFrZW4uSXRlbS5UYWdzTGlzdBoTCgVTaGVsZhIKCgJpZBgBIAEoCRoZCghUYWdzTGlzdBINCgVpdGVtcxgBIAMoCSo6CgRLaW5kEhQKEEtJTkRfVU5TUEVDSUZJRUQQABINCglLSU5EX0JPT0sQARINCglLSU5EX0ZJTE0QAjLbBQoMU2hlbGZTZXJ2aWNlEkAKB0FkZEl0ZW0SGC5zaGVsZi52MS5BZGRJdGVtUmVxdWVzdBoZLnNoZWxmLnYxLkFkZEl0ZW1SZXNwb25zZSIAElsKEEFkZEl0ZW1UaGVuVGhyb3cSIS5zaGVsZi52MS5BZGRJdGVtVGhlblRocm93UmVxdWVzdBoiLnNoZWxmLnYxLkFkZEl0ZW1UaGVuVGhyb3dSZXNwb25zZSIAEkMKCEFkZFNoZWxmEhkuc2hlbGYudjEuQWRkU2hlbGZSZXF1ZXN0Ghouc2hlbGYudjEuQWRkU2hlbGZSZXNwb25zZSIAEk8KC0FkbWluUmVwb3J0Ehwuc2hlbGYudjEuQWRtaW5SZXBvcnRSZXF1ZXN0Gh0uc2hlbGYudjEuQWRtaW5SZXBvcnRSZXNwb25zZSIDkAIBEjoKBEl0ZW0SFS5zaGVsZi52MS5JdGVtUmVxdWVzdBoWLnNoZWxmLnYxLkl0ZW1SZXNwb25zZSIDkAIBEj0KBUl0ZW1zEhYuc2hlbGYudjEuSXRlbXNSZXF1ZXN0Ghcuc2hlbGYudjEuSXRlbXNSZXNwb25zZSIDkAIBEkMKCE1hcmtTZWVuEhkuc2hlbGYudjEuTWFya1NlZW5SZXF1ZXN0Ghouc2hlbGYudjEuTWFya1NlZW5SZXNwb25zZSIAEkkKClJlbW92ZUl0ZW0SGy5zaGVsZi52MS5SZW1vdmVJdGVtUmVxdWVzdBocLnNoZWxmLnYxLlJlbW92ZUl0ZW1SZXNwb25zZSIAEkkKClJlbmFtZUl0ZW0SGy5zaGVsZi52MS5SZW5hbWVJdGVtUmVxdWVzdBocLnNoZWxmLnYxLlJlbmFtZUl0ZW1SZXNwb25zZSIAEkAKBldob2FtaRIXLnNoZWxmLnYxLldob2FtaVJlcXVlc3QaGC5zaGVsZi52MS5XaG9hbWlSZXNwb25zZSIDkAIBYgZwcm90bzM", [file_google_protobuf_wrappers]);
+  fileDesc("CgtzaGVsZi5wcm90bxIIc2hlbGYudjEimAEKDkFkZEl0ZW1SZXF1ZXN0Eh8KBGl0ZW0YASABKAsyES5zaGVsZi52MS5OZXdJdGVtEi4KCHNoZWxmX2lkGAIgASgLMhwuZ29vZ2xlLnByb3RvYnVmLlN0cmluZ1ZhbHVlEjUKD2lkZW1wb3RlbmN5X2tleRgDIAEoCzIcLmdvb2dsZS5wcm90b2J1Zi5TdHJpbmdWYWx1ZSKTAgoHTmV3SXRlbRINCgV0aXRsZRgBIAEoCRIcCgRraW5kGAIgASgOMg4uc2hlbGYudjEuS2luZBIQCghhZGRlZF9vbhgDIAEoCRIrCgVwcmljZRgEIAEoCzIcLmdvb2dsZS5wcm90b2J1Zi5TdHJpbmdWYWx1ZRIqCgRub3RlGAUgASgLMhwuZ29vZ2xlLnByb3RvYnVmLlN0cmluZ1ZhbHVlEisKBnJhdGluZxgGIAEoCzIbLmdvb2dsZS5wcm90b2J1Zi5JbnQzMlZhbHVlEigKBHRhZ3MYByABKAsyGi5zaGVsZi52MS5OZXdJdGVtLlRhZ3NMaXN0GhkKCFRhZ3NMaXN0Eg0KBWl0ZW1zGAEgAygJIl8KF0FkZEl0ZW1UaGVuVGhyb3dSZXF1ZXN0Eg0KBXRpdGxlGAEgASgJEjUKD2lkZW1wb3RlbmN5X2tleRgCIAEoCzIcLmdvb2dsZS5wcm90b2J1Zi5TdHJpbmdWYWx1ZSJWCg9BZGRTaGVsZlJlcXVlc3QSDAoEbmFtZRgBIAEoCRI1Cg9pZGVtcG90ZW5jeV9rZXkYAiABKAsyHC5nb29nbGUucHJvdG9idWYuU3RyaW5nVmFsdWUiFAoSQWRtaW5SZXBvcnRSZXF1ZXN0IkkKE0FkbWluUmVwb3J0UmVzcG9uc2USMgoMYWRtaW5fcmVwb3J0GAEgASgLMhwuZ29vZ2xlLnByb3RvYnVmLlN0cmluZ1ZhbHVlIhkKC0l0ZW1SZXF1ZXN0EgoKAmlkGAEgASgJIosBCgxJdGVtc1JlcXVlc3QSLwoFa2luZHMYASABKAsyIC5zaGVsZi52MS5JdGVtc1JlcXVlc3QuS2luZHNMaXN0Eh4KBmV4Y2VwdBgCIAEoDjIOLnNoZWxmLnYxLktpbmQaKgoJS2luZHNMaXN0Eh0KBWl0ZW1zGAEgAygOMg4uc2hlbGYudjEuS2luZCLAAwoNSXRlbXNSZXNwb25zZRIsCgVpdGVtcxgBIAMoCzIdLnNoZWxmLnYxLkl0ZW1zUmVzcG9uc2UuSXRlbXMagAMKBUl0ZW1zEgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJEhwKBGtpbmQYAyABKA4yDi5zaGVsZi52MS5LaW5kEjIKBXNoZWxmGAQgASgLMiMuc2hlbGYudjEuSXRlbXNSZXNwb25zZS5JdGVtcy5TaGVsZhIQCghhZGRlZF9vbhgFIAEoCRIrCgVwcmljZRgGIAEoCzIcLmdvb2dsZS5wcm90b2J1Zi5TdHJpbmdWYWx1ZRIqCgRub3RlGAcgASgLMhwuZ29vZ2xlLnByb3RvYnVmLlN0cmluZ1ZhbHVlEisKBnJhdGluZxgIIAEoCzIbLmdvb2dsZS5wcm90b2J1Zi5JbnQzMlZhbHVlEgwKBHNlZW4YCSABKAgSNAoEdGFncxgKIAEoCzImLnNoZWxmLnYxLkl0ZW1zUmVzcG9uc2UuSXRlbXMuVGFnc0xpc3QaEwoFU2hlbGYSCgoCaWQYASABKAkaGQoIVGFnc0xpc3QSDQoFaXRlbXMYASADKAkiHQoPTWFya1NlZW5SZXF1ZXN0EgoKAmlkGAEgASgJIg8KDU5vVGFnc1JlcXVlc3QiYwoOTm9UYWdzUmVzcG9uc2USNAoHbm9fdGFncxgBIAEoCzIjLnNoZWxmLnYxLk5vVGFnc1Jlc3BvbnNlLk5vVGFnc0xpc3QaGwoKTm9UYWdzTGlzdBINCgVpdGVtcxgBIAMoCSJWChFSZW1vdmVJdGVtUmVxdWVzdBIKCgJpZBgBIAEoCRI1Cg9pZGVtcG90ZW5jeV9rZXkYAiABKAsyHC5nb29nbGUucHJvdG9idWYuU3RyaW5nVmFsdWUiZQoRUmVuYW1lSXRlbVJlcXVlc3QSCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSNQoPaWRlbXBvdGVuY3lfa2V5GAMgASgLMhwuZ29vZ2xlLnByb3RvYnVmLlN0cmluZ1ZhbHVlIg8KDVdob2FtaVJlcXVlc3QiwwMKD0FkZEl0ZW1SZXNwb25zZRIsCgRpdGVtGAEgASgLMh4uc2hlbGYudjEuQWRkSXRlbVJlc3BvbnNlLkl0ZW0agQMKBEl0ZW0SCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSHAoEa2luZBgDIAEoDjIOLnNoZWxmLnYxLktpbmQSMwoFc2hlbGYYBCABKAsyJC5zaGVsZi52MS5BZGRJdGVtUmVzcG9uc2UuSXRlbS5TaGVsZhIQCghhZGRlZF9vbhgFIAEoCRIrCgVwcmljZRgGIAEoCzIcLmdvb2dsZS5wcm90b2J1Zi5TdHJpbmdWYWx1ZRIqCgRub3RlGAcgASgLMhwuZ29vZ2xlLnByb3RvYnVmLlN0cmluZ1ZhbHVlEisKBnJhdGluZxgIIAEoCzIbLmdvb2dsZS5wcm90b2J1Zi5JbnQzMlZhbHVlEgwKBHNlZW4YCSABKAgSNQoEdGFncxgKIAEoCzInLnNoZWxmLnYxLkFkZEl0ZW1SZXNwb25zZS5JdGVtLlRhZ3NMaXN0GhMKBVNoZWxmEgoKAmlkGAEgASgJGhkKCFRhZ3NMaXN0Eg0KBWl0ZW1zGAEgAygJIucDChhBZGRJdGVtVGhlblRocm93UmVzcG9uc2USNQoEaXRlbRgBIAEoCzInLnNoZWxmLnYxLkFkZEl0ZW1UaGVuVGhyb3dSZXNwb25zZS5JdGVtGpMDCgRJdGVtEgoKAmlkGAEgASgJEg0KBXRpdGxlGAIgASgJEhwKBGtpbmQYAyABKA4yDi5zaGVsZi52MS5LaW5kEjwKBXNoZWxmGAQgASgLMi0uc2hlbGYudjEuQWRkSXRlbVRoZW5UaHJvd1Jlc3BvbnNlLkl0ZW0uU2hlbGYSEAoIYWRkZWRfb24YBSABKAkSKwoFcHJpY2UYBiABKAsyHC5nb29nbGUucHJvdG9idWYuU3RyaW5nVmFsdWUSKgoEbm90ZRgHIAEoCzIcLmdvb2dsZS5wcm90b2J1Zi5TdHJpbmdWYWx1ZRIrCgZyYXRpbmcYCCABKAsyGy5nb29nbGUucHJvdG9idWYuSW50MzJWYWx1ZRIMCgRzZWVuGAkgASgIEj4KBHRhZ3MYCiABKAsyMC5zaGVsZi52MS5BZGRJdGVtVGhlblRocm93UmVzcG9uc2UuSXRlbS5UYWdzTGlzdBoTCgVTaGVsZhIKCgJpZBgBIAEoCRoZCghUYWdzTGlzdBINCgVpdGVtcxgBIAMoCSIsChBBZGRTaGVsZlJlc3BvbnNlEgoKAmlkGAEgASgJEgwKBG5hbWUYAiABKAki+QIKDEl0ZW1SZXNwb25zZRIKCgJpZBgBIAEoCRINCgV0aXRsZRgCIAEoCRIcCgRraW5kGAMgASgOMg4uc2hlbGYudjEuS2luZBIrCgVzaGVsZhgEIAEoCzIcLnNoZWxmLnYxLkl0ZW1SZXNwb25zZS5TaGVsZhIQCghhZGRlZF9vbhgFIAEoCRIrCgVwcmljZRgGIAEoCzIcLmdvb2dsZS5wcm90b2J1Zi5TdHJpbmdWYWx1ZRIqCgRub3RlGAcgASgLMhwuZ29vZ2xlLnByb3RvYnVmLlN0cmluZ1ZhbHVlEisKBnJhdGluZxgIIAEoCzIbLmdvb2dsZS5wcm90b2J1Zi5JbnQzMlZhbHVlEgwKBHNlZW4YCSABKAgSLQoEdGFncxgKIAEoCzIfLnNoZWxmLnYxLkl0ZW1SZXNwb25zZS5UYWdzTGlzdBoTCgVTaGVsZhIKCgJpZBgBIAEoCRoZCghUYWdzTGlzdBINCgVpdGVtcxgBIAMoCSI8ChBNYXJrU2VlblJlc3BvbnNlEigKAmlkGAEgASgLMhwuZ29vZ2xlLnByb3RvYnVmLlN0cmluZ1ZhbHVlIj4KElJlbW92ZUl0ZW1SZXNwb25zZRIoCgJpZBgBIAEoCzIcLmdvb2dsZS5wcm90b2J1Zi5TdHJpbmdWYWx1ZSI+ChJSZW5hbWVJdGVtUmVzcG9uc2USKAoCaWQYASABKAsyHC5nb29nbGUucHJvdG9idWYuU3RyaW5nVmFsdWUiQwoOV2hvYW1pUmVzcG9uc2USEQoJdGVuYW50X2lkGAEgASgJEg8KB3VzZXJfaWQYAiABKAkSDQoFcm9sZXMYAyABKAkiGwoITm90Rm91bmQSDwoHbWVzc2FnZRgBIAEoCSLAAwoKVGl0bGVUYWtlbhIPCgdtZXNzYWdlGAEgASgJEicKBGl0ZW0YAiABKAsyGS5zaGVsZi52MS5UaXRsZVRha2VuLkl0ZW0a9wIKBEl0ZW0SCgoCaWQYASABKAkSDQoFdGl0bGUYAiABKAkSHAoEa2luZBgDIAEoDjIOLnNoZWxmLnYxLktpbmQSLgoFc2hlbGYYBCABKAsyHy5zaGVsZi52MS5UaXRsZVRha2VuLkl0ZW0uU2hlbGYSEAoIYWRkZWRfb24YBSABKAkSKwoFcHJpY2UYBiABKAsyHC5nb29nbGUucHJvdG9idWYuU3RyaW5nVmFsdWUSKgoEbm90ZRgHIAEoCzIcLmdvb2dsZS5wcm90b2J1Zi5TdHJpbmdWYWx1ZRIrCgZyYXRpbmcYCCABKAsyGy5nb29nbGUucHJvdG9idWYuSW50MzJWYWx1ZRIMCgRzZWVuGAkgASgIEjAKBHRhZ3MYCiABKAsyIi5zaGVsZi52MS5UaXRsZVRha2VuLkl0ZW0uVGFnc0xpc3QaEwoFU2hlbGYSCgoCaWQYASABKAkaGQoIVGFnc0xpc3QSDQoFaXRlbXMYASADKAkqOgoES2luZBIUChBLSU5EX1VOU1BFQ0lGSUVEEAASDQoJS0lORF9CT09LEAESDQoJS0lORF9GSUxNEAIynQYKDFNoZWxmU2VydmljZRJACgdBZGRJdGVtEhguc2hlbGYudjEuQWRkSXRlbVJlcXVlc3QaGS5zaGVsZi52MS5BZGRJdGVtUmVzcG9uc2UiABJbChBBZGRJdGVtVGhlblRocm93EiEuc2hlbGYudjEuQWRkSXRlbVRoZW5UaHJvd1JlcXVlc3QaIi5zaGVsZi52MS5BZGRJdGVtVGhlblRocm93UmVzcG9uc2UiABJDCghBZGRTaGVsZhIZLnNoZWxmLnYxLkFkZFNoZWxmUmVxdWVzdBoaLnNoZWxmLnYxLkFkZFNoZWxmUmVzcG9uc2UiABJPCgtBZG1pblJlcG9ydBIcLnNoZWxmLnYxLkFkbWluUmVwb3J0UmVxdWVzdBodLnNoZWxmLnYxLkFkbWluUmVwb3J0UmVzcG9uc2UiA5ACARI6CgRJdGVtEhUuc2hlbGYudjEuSXRlbVJlcXVlc3QaFi5zaGVsZi52MS5JdGVtUmVzcG9uc2UiA5ACARI9CgVJdGVtcxIWLnNoZWxmLnYxLkl0ZW1zUmVxdWVzdBoXLnNoZWxmLnYxLkl0ZW1zUmVzcG9uc2UiA5ACARJDCghNYXJrU2VlbhIZLnNoZWxmLnYxLk1hcmtTZWVuUmVxdWVzdBoaLnNoZWxmLnYxLk1hcmtTZWVuUmVzcG9uc2UiABJACgZOb1RhZ3MSFy5zaGVsZi52MS5Ob1RhZ3NSZXF1ZXN0Ghguc2hlbGYudjEuTm9UYWdzUmVzcG9uc2UiA5ACARJJCgpSZW1vdmVJdGVtEhsuc2hlbGYudjEuUmVtb3ZlSXRlbVJlcXVlc3QaHC5zaGVsZi52MS5SZW1vdmVJdGVtUmVzcG9uc2UiABJJCgpSZW5hbWVJdGVtEhsuc2hlbGYudjEuUmVuYW1lSXRlbVJlcXVlc3QaHC5zaGVsZi52MS5SZW5hbWVJdGVtUmVzcG9uc2UiABJACgZXaG9hbWkSFy5zaGVsZi52MS5XaG9hbWlSZXF1ZXN0Ghguc2hlbGYudjEuV2hvYW1pUmVzcG9uc2UiA5ACAWIGcHJvdG8z", [file_google_protobuf_wrappers]);
 
 /**
  * Describes the message shelf.v1.AddItemRequest.
@@ -117,172 +117,193 @@ export const MarkSeenRequestSchema = /*@__PURE__*/
   messageDesc(file_shelf, 9);
 
 /**
+ * Describes the message shelf.v1.NoTagsRequest.
+ * Use `create(NoTagsRequestSchema)` to create a new message.
+ */
+export const NoTagsRequestSchema = /*@__PURE__*/
+  messageDesc(file_shelf, 10);
+
+/**
+ * Describes the message shelf.v1.NoTagsResponse.
+ * Use `create(NoTagsResponseSchema)` to create a new message.
+ */
+export const NoTagsResponseSchema = /*@__PURE__*/
+  messageDesc(file_shelf, 11);
+
+/**
+ * Describes the message shelf.v1.NoTagsResponse.NoTagsList.
+ * Use `create(NoTagsResponse_NoTagsListSchema)` to create a new message.
+ */
+export const NoTagsResponse_NoTagsListSchema = /*@__PURE__*/
+  messageDesc(file_shelf, 11, 0);
+
+/**
  * Describes the message shelf.v1.RemoveItemRequest.
  * Use `create(RemoveItemRequestSchema)` to create a new message.
  */
 export const RemoveItemRequestSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 10);
+  messageDesc(file_shelf, 12);
 
 /**
  * Describes the message shelf.v1.RenameItemRequest.
  * Use `create(RenameItemRequestSchema)` to create a new message.
  */
 export const RenameItemRequestSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 11);
+  messageDesc(file_shelf, 13);
 
 /**
  * Describes the message shelf.v1.WhoamiRequest.
  * Use `create(WhoamiRequestSchema)` to create a new message.
  */
 export const WhoamiRequestSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 12);
+  messageDesc(file_shelf, 14);
 
 /**
  * Describes the message shelf.v1.AddItemResponse.
  * Use `create(AddItemResponseSchema)` to create a new message.
  */
 export const AddItemResponseSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 13);
+  messageDesc(file_shelf, 15);
 
 /**
  * Describes the message shelf.v1.AddItemResponse.Item.
  * Use `create(AddItemResponse_ItemSchema)` to create a new message.
  */
 export const AddItemResponse_ItemSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 13, 0);
+  messageDesc(file_shelf, 15, 0);
 
 /**
  * Describes the message shelf.v1.AddItemResponse.Item.Shelf.
  * Use `create(AddItemResponse_Item_ShelfSchema)` to create a new message.
  */
 export const AddItemResponse_Item_ShelfSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 13, 0, 0);
+  messageDesc(file_shelf, 15, 0, 0);
 
 /**
  * Describes the message shelf.v1.AddItemResponse.Item.TagsList.
  * Use `create(AddItemResponse_Item_TagsListSchema)` to create a new message.
  */
 export const AddItemResponse_Item_TagsListSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 13, 0, 1);
+  messageDesc(file_shelf, 15, 0, 1);
 
 /**
  * Describes the message shelf.v1.AddItemThenThrowResponse.
  * Use `create(AddItemThenThrowResponseSchema)` to create a new message.
  */
 export const AddItemThenThrowResponseSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 14);
+  messageDesc(file_shelf, 16);
 
 /**
  * Describes the message shelf.v1.AddItemThenThrowResponse.Item.
  * Use `create(AddItemThenThrowResponse_ItemSchema)` to create a new message.
  */
 export const AddItemThenThrowResponse_ItemSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 14, 0);
+  messageDesc(file_shelf, 16, 0);
 
 /**
  * Describes the message shelf.v1.AddItemThenThrowResponse.Item.Shelf.
  * Use `create(AddItemThenThrowResponse_Item_ShelfSchema)` to create a new message.
  */
 export const AddItemThenThrowResponse_Item_ShelfSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 14, 0, 0);
+  messageDesc(file_shelf, 16, 0, 0);
 
 /**
  * Describes the message shelf.v1.AddItemThenThrowResponse.Item.TagsList.
  * Use `create(AddItemThenThrowResponse_Item_TagsListSchema)` to create a new message.
  */
 export const AddItemThenThrowResponse_Item_TagsListSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 14, 0, 1);
+  messageDesc(file_shelf, 16, 0, 1);
 
 /**
  * Describes the message shelf.v1.AddShelfResponse.
  * Use `create(AddShelfResponseSchema)` to create a new message.
  */
 export const AddShelfResponseSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 15);
+  messageDesc(file_shelf, 17);
 
 /**
  * Describes the message shelf.v1.ItemResponse.
  * Use `create(ItemResponseSchema)` to create a new message.
  */
 export const ItemResponseSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 16);
+  messageDesc(file_shelf, 18);
 
 /**
  * Describes the message shelf.v1.ItemResponse.Shelf.
  * Use `create(ItemResponse_ShelfSchema)` to create a new message.
  */
 export const ItemResponse_ShelfSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 16, 0);
+  messageDesc(file_shelf, 18, 0);
 
 /**
  * Describes the message shelf.v1.ItemResponse.TagsList.
  * Use `create(ItemResponse_TagsListSchema)` to create a new message.
  */
 export const ItemResponse_TagsListSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 16, 1);
+  messageDesc(file_shelf, 18, 1);
 
 /**
  * Describes the message shelf.v1.MarkSeenResponse.
  * Use `create(MarkSeenResponseSchema)` to create a new message.
  */
 export const MarkSeenResponseSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 17);
+  messageDesc(file_shelf, 19);
 
 /**
  * Describes the message shelf.v1.RemoveItemResponse.
  * Use `create(RemoveItemResponseSchema)` to create a new message.
  */
 export const RemoveItemResponseSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 18);
+  messageDesc(file_shelf, 20);
 
 /**
  * Describes the message shelf.v1.RenameItemResponse.
  * Use `create(RenameItemResponseSchema)` to create a new message.
  */
 export const RenameItemResponseSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 19);
+  messageDesc(file_shelf, 21);
 
 /**
  * Describes the message shelf.v1.WhoamiResponse.
  * Use `create(WhoamiResponseSchema)` to create a new message.
  */
 export const WhoamiResponseSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 20);
+  messageDesc(file_shelf, 22);
 
 /**
  * Describes the message shelf.v1.NotFound.
  * Use `create(NotFoundSchema)` to create a new message.
  */
 export const NotFoundSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 21);
+  messageDesc(file_shelf, 23);
 
 /**
  * Describes the message shelf.v1.TitleTaken.
  * Use `create(TitleTakenSchema)` to create a new message.
  */
 export const TitleTakenSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 22);
+  messageDesc(file_shelf, 24);
 
 /**
  * Describes the message shelf.v1.TitleTaken.Item.
  * Use `create(TitleTaken_ItemSchema)` to create a new message.
  */
 export const TitleTaken_ItemSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 22, 0);
+  messageDesc(file_shelf, 24, 0);
 
 /**
  * Describes the message shelf.v1.TitleTaken.Item.Shelf.
  * Use `create(TitleTaken_Item_ShelfSchema)` to create a new message.
  */
 export const TitleTaken_Item_ShelfSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 22, 0, 0);
+  messageDesc(file_shelf, 24, 0, 0);
 
 /**
  * Describes the message shelf.v1.TitleTaken.Item.TagsList.
  * Use `create(TitleTaken_Item_TagsListSchema)` to create a new message.
  */
 export const TitleTaken_Item_TagsListSchema = /*@__PURE__*/
-  messageDesc(file_shelf, 22, 0, 1);
+  messageDesc(file_shelf, 24, 0, 1);
 
 /**
  * Describes the enum shelf.v1.Kind.

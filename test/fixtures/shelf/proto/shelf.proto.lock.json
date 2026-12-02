@@ -182,6 +182,14 @@
         "tags": 7
       }
     },
+    "NoTagsRequest": {
+      "fields": {}
+    },
+    "NoTagsResponse": {
+      "fields": {
+        "no_tags": 1
+      }
+    },
     "NotFoundRequest": {
       "fields": {}
     },
@@ -329,6 +337,11 @@
     "MarkSeenResponse": {
       "fields": {
         "id": 1
+      }
+    },
+    "NoTagsResponse": {
+      "fields": {
+        "no_tags": 1
       }
     },
     "NotFound": {

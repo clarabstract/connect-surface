@@ -7,7 +7,11 @@ import { connectNodeAdapter } from '@connectrpc/connect-node';
 import { parse, type OperationDefinitionNode } from 'graphql';
 import {
   MASKED_MESSAGE,
+  NOT_FOUND_MESSAGE,
   NOT_FOUND_TYPENAME,
+  consoleLogger,
+  errorDetails,
+  neverThrowingLogger,
   outcomeCode,
   outcomeOf,
   type Caller,
@@ -15,13 +19,14 @@ import {
   type Logger,
   type Outcome,
 } from 'graphql-command-runner';
-import { logAuthenticateFailure, takeRequestInTurn, type Authenticate } from 'graphql-surface';
+import { logAuthenticateFailure, type Authenticate } from 'jwt-tenant-auth';
+import { headersOf, requestPath, sendContinueIfAsked, takeRequestInTurn } from 'node-http-refusal';
 import { ContractMismatch, fieldByName, messageFrom, variablesFrom } from './messages.ts';
 import { refuse } from './refusal.ts';
 
 export const DEFAULT_MAX_REQUEST_BODY_SIZE = 1024 * 1024;
 /** The message of the NotFound a query answers when nothing in the tenant has the ID it asked for. */
-export const NOT_FOUND_MESSAGE = 'Nothing in this tenant has that ID.';
+export { NOT_FOUND_MESSAGE };
 
 /** What the surface uses of the command runner. */
 export type Runner = Pick<CommandRunner, 'operations' | 'execute'>;
@@ -44,44 +49,10 @@ export interface ConnectSurface {
   handle(req: IncomingMessage, res: ServerResponse): void | Promise<void>;
 }
 
-const consoleLogger: Logger = {
-  error: (message, details) => console.error(message, details ?? ''),
-  warn: (message, details) => console.warn(message, details ?? ''),
-};
-
-function neverThrows(logger: Logger): Logger {
-  const call = (write: Logger['error'], message: string, details?: Record<string, unknown>) => {
-    try {
-      write.call(logger, message, details);
-    } catch {
-      // Nothing better to do with a log line that can't be written.
-    }
-  };
-  return { error: (m, d) => call(logger.error, m, d), warn: (m, d) => call(logger.warn, m, d) };
-}
-
-function errorDetails(error: unknown): Record<string, unknown> {
-  if (!(error instanceof Error)) return { error: String(error) };
-  const out: Record<string, unknown> = { name: error.name, message: error.message, stack: error.stack };
-  if (error.cause !== undefined) out['cause'] = errorDetails(error.cause);
-  return out;
-}
-
-function headersOf(req: IncomingMessage) {
-  return {
-    get(name: string) {
-      const value = req.headers[name.toLowerCase()];
-      if (value === undefined) return null;
-      return Array.isArray(value) ? value.join(', ') : value;
-    },
-  };
-}
-
 function connectCode(outcome: Outcome): Code {
   return codeFromString(String(outcomeCode(outcome, 'connect'))) ?? Code.Internal;
 }
 
-const EXPECTS_CONTINUE = /(?:^|\W)100-continue(?:$|\W)/i;
 const REFUSAL_CODES = { unauthenticated: Code.Unauthenticated, badInput: Code.InvalidArgument, notAllowed: Code.PermissionDenied } as const;
 const CALLER = createContextKey<Caller | undefined>(undefined, { description: 'connect-surface caller' });
 
@@ -109,7 +80,7 @@ export function createConnectSurface(options: ConnectSurfaceOptions): ConnectSur
   const bound = problems.length ? [] : bindMethods(runner, service, problems);
   if (problems.length) throw new TypeError(`The Connect surface can't start:\n${problems.map((p) => `- ${p}`).join('\n')}`);
 
-  const logger = neverThrows(options.logger ?? consoleLogger);
+  const logger = neverThrowingLogger(options.logger ?? consoleLogger);
   const authenticate = options.authenticate;
   const details = new Map<string, DescMessage>(service.file.messages.map((m) => [m.name, m]));
   const callers = new WeakMap<IncomingMessage, Caller>();
@@ -135,7 +106,7 @@ export function createConnectSurface(options: ConnectSurfaceOptions): ConnectSur
     try {
       const variables = variablesFrom(request, method.input);
       const result = await runner.execute({ document: operation.responseDocument, variables, operationName: operation.name, caller });
-      const outcome = outcomeOf(result, operation.name);
+      const outcome = outcomeOf(result, operation);
       if (outcome) throw failure(outcome, result, operation.name);
       const value = result.data![operation.name];
       const output = method.output;
@@ -178,7 +149,7 @@ export function createConnectSurface(options: ConnectSurfaceOptions): ConnectSur
     try {
       result = await authenticate(headersOf(req));
     } catch (error) {
-      logAuthenticateFailure(logger, error, { method: req.method, path: (req.url ?? '').split('?')[0] });
+      logAuthenticateFailure(logger, error, { method: req.method, path: requestPath(req.url) });
       refuse(req, res, new ConnectError(MASKED_MESSAGE, Code.Internal));
       return;
     }
@@ -199,7 +170,7 @@ export function createConnectSurface(options: ConnectSurfaceOptions): ConnectSur
       return;
     }
     // Every check the headers allow has passed: a caller that asked before sending its body may send it now.
-    if (req.httpVersion === '1.1' && EXPECTS_CONTINUE.test(req.headers.expect ?? '') && !res.headersSent) res.writeContinue();
+    sendContinueIfAsked(req, res);
     callers.set(req, result.caller);
     handler(req, res);
   }

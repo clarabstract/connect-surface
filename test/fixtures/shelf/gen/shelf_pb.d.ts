@@ -353,6 +353,52 @@ export declare type MarkSeenRequest = Message<"shelf.v1.MarkSeenRequest"> & {
 export declare const MarkSeenRequestSchema: GenMessage<MarkSeenRequest>;
 
 /**
+ * @generated from message shelf.v1.NoTagsRequest
+ */
+export declare type NoTagsRequest = Message<"shelf.v1.NoTagsRequest"> & {
+};
+
+/**
+ * Describes the message shelf.v1.NoTagsRequest.
+ * Use `create(NoTagsRequestSchema)` to create a new message.
+ */
+export declare const NoTagsRequestSchema: GenMessage<NoTagsRequest>;
+
+/**
+ * @generated from message shelf.v1.NoTagsResponse
+ */
+export declare type NoTagsResponse = Message<"shelf.v1.NoTagsResponse"> & {
+  /**
+   * A list that may be null, and is: a success carrying null, never not found.
+   *
+   * @generated from field: shelf.v1.NoTagsResponse.NoTagsList no_tags = 1;
+   */
+  noTags?: NoTagsResponse_NoTagsList | undefined;
+};
+
+/**
+ * Describes the message shelf.v1.NoTagsResponse.
+ * Use `create(NoTagsResponseSchema)` to create a new message.
+ */
+export declare const NoTagsResponseSchema: GenMessage<NoTagsResponse>;
+
+/**
+ * @generated from message shelf.v1.NoTagsResponse.NoTagsList
+ */
+export declare type NoTagsResponse_NoTagsList = Message<"shelf.v1.NoTagsResponse.NoTagsList"> & {
+  /**
+   * @generated from field: repeated string items = 1;
+   */
+  items: string[];
+};
+
+/**
+ * Describes the message shelf.v1.NoTagsResponse.NoTagsList.
+ * Use `create(NoTagsResponse_NoTagsListSchema)` to create a new message.
+ */
+export declare const NoTagsResponse_NoTagsListSchema: GenMessage<NoTagsResponse_NoTagsList>;
+
+/**
  * @generated from message shelf.v1.RemoveItemRequest
  */
 export declare type RemoveItemRequest = Message<"shelf.v1.RemoveItemRequest"> & {
@@ -1057,6 +1103,16 @@ export declare const ShelfService: GenService<{
     methodKind: "unary";
     input: typeof MarkSeenRequestSchema;
     output: typeof MarkSeenResponseSchema;
+  },
+  /**
+   * A list that may be null, and is: a success carrying null, never not found.
+   *
+   * @generated from rpc shelf.v1.ShelfService.NoTags
+   */
+  noTags: {
+    methodKind: "unary";
+    input: typeof NoTagsRequestSchema;
+    output: typeof NoTagsResponseSchema;
   },
   /**
    * Removes an item.
