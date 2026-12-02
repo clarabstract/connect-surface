@@ -194,6 +194,11 @@ export declare type ItemsRequest = Message<"shelf.v1.ItemsRequest"> & {
    * @generated from field: shelf.v1.ItemsRequest.KindsList kinds = 1;
    */
   kinds?: ItemsRequest_KindsList | undefined;
+
+  /**
+   * @generated from field: shelf.v1.Kind except = 2;
+   */
+  except: Kind;
 };
 
 /**
@@ -223,7 +228,7 @@ export declare const ItemsRequest_KindsListSchema: GenMessage<ItemsRequest_Kinds
  */
 export declare type ItemsResponse = Message<"shelf.v1.ItemsResponse"> & {
   /**
-   * Every item in the household, or only those of the kinds asked for.
+   * Every item in the household, or only those of the kinds asked for, leaving out the kind named in except.
    *
    * @generated from field: repeated shelf.v1.ItemsResponse.Items items = 1;
    */
@@ -1034,7 +1039,7 @@ export declare const ShelfService: GenService<{
     output: typeof ItemResponseSchema;
   },
   /**
-   * Every item in the household, or only those of the kinds asked for.
+   * Every item in the household, or only those of the kinds asked for, leaving out the kind named in except.
    *
    * @generated from rpc shelf.v1.ShelfService.Items
    */

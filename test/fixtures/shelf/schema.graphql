@@ -57,8 +57,8 @@ input NewItem {
 }
 
 type Query {
-  """Every item in the household, or only those of the kinds asked for."""
-  items(kinds: [Kind!]): [Item!]! @allow(roles: [MEMBER, ADMIN])
+  """Every item in the household, or only those of the kinds asked for, leaving out the kind named in except."""
+  items(kinds: [Kind!], except: Kind): [Item!]! @allow(roles: [MEMBER, ADMIN])
 
   """One item, or nothing when no item in the household has that ID."""
   item(id: ID!): Item @allow(roles: [MEMBER, ADMIN])

@@ -161,7 +161,12 @@ export function createConnectSurface(options: ConnectSurfaceOptions): ConnectSur
   const handler = connectNodeAdapter({
     readMaxBytes: limit,
     // Zero values are written out in JSON, as every other surface writes them; null stays absent.
-    jsonOptions: { alwaysEmitImplicit: true },
+    // Unknown fields and enum names are refused, never dropped.
+    jsonOptions: { alwaysEmitImplicit: true, ignoreUnknownFields: false },
+    // No compression either way: a compressed request is refused as unimplemented.
+    acceptCompression: [],
+    // A path under the prefix that names no method: answered and closed like every other refusal.
+    fallback: (req, res) => refuse(req as IncomingMessage, res as ServerResponse,new ConnectError('This service has no such method.', Code.Unimplemented)),
     contextValues: (req) => createContextValues().set(CALLER, callers.get(req as IncomingMessage)),
     routes(router: ConnectRouter) {
       for (const one of bound) router.rpc(one.method as never, ((request: Record<string, unknown>, context: HandlerContext) => call(one, request, context)) as never);

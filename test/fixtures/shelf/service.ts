@@ -99,7 +99,8 @@ export const handlers: Record<string, Handler> = {
     const rows = kinds
       ? await tx.unsafe<ItemRow[]>(`select ${COLUMNS} from item where kind = any($1) order by id`, [kinds as never])
       : await tx.unsafe<ItemRow[]>(`select ${COLUMNS} from item order by id`);
-    return rows.map(toItem);
+    const except = typeof args.except === 'string' ? args.except.toLowerCase() : null;
+    return rows.filter((row) => row.kind !== except).map(toItem);
   },
   async item({ tx, args }) {
     const [row] = await tx.unsafe<ItemRow[]>(`select ${COLUMNS} from item where id = $1`, [args.id]);

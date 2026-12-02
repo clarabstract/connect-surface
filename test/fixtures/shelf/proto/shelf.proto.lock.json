@@ -128,7 +128,8 @@
     },
     "ItemsRequest": {
       "fields": {
-        "kinds": 1
+        "kinds": 1,
+        "except": 2
       }
     },
     "ItemsResponse": {
@@ -281,6 +282,81 @@
       "fields": {
         "KIND_BOOK": 1,
         "KIND_FILM": 2
+      }
+    }
+  },
+  "responses": {
+    "AddItemResponse": {
+      "fields": {
+        "item": 1
+      }
+    },
+    "AddItemThenThrowResponse": {
+      "fields": {
+        "item": 1
+      }
+    },
+    "AddShelfResponse": {
+      "fields": {
+        "id": 1,
+        "name": 2
+      }
+    },
+    "AdminReportResponse": {
+      "fields": {
+        "admin_report": 1
+      }
+    },
+    "ItemResponse": {
+      "fields": {
+        "id": 1,
+        "title": 2,
+        "kind": 3,
+        "shelf": 4,
+        "added_on": 5,
+        "price": 6,
+        "note": 7,
+        "rating": 8,
+        "seen": 9,
+        "tags": 10
+      }
+    },
+    "ItemsResponse": {
+      "fields": {
+        "items": 1
+      }
+    },
+    "MarkSeenResponse": {
+      "fields": {
+        "id": 1
+      }
+    },
+    "NotFound": {
+      "fields": {
+        "message": 1
+      }
+    },
+    "RemoveItemResponse": {
+      "fields": {
+        "id": 1
+      }
+    },
+    "RenameItemResponse": {
+      "fields": {
+        "id": 1
+      }
+    },
+    "TitleTaken": {
+      "fields": {
+        "message": 1,
+        "item": 2
+      }
+    },
+    "WhoamiResponse": {
+      "fields": {
+        "tenant_id": 1,
+        "user_id": 2,
+        "roles": 3
       }
     }
   }

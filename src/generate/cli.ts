@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { parseArgs } from 'node:util';
 import { ContractError, generateContract } from './contract.ts';
-import { describeService } from './describe-service.ts';
+import { describeService } from 'graphql-command-runner';
 
 const USAGE = 'usage: connect-surface-contract --schema <file.graphql>... --package <pkg.v1> --service <Name> --out <file.proto> [--lock <file.lock.json>]';
 
@@ -30,7 +30,7 @@ async function main(): Promise<number> {
     return 2;
   }
   const lockPath = values.lock ?? `${values.out}.lock.json`;
-  const description = await describeService(values.schema.map((file) => readFileSync(file, 'utf8')));
+  const description = describeService(values.schema.map((file) => readFileSync(file, 'utf8')));
   const contract = generateContract({
     ...description,
     packageName: values.package,

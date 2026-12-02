@@ -11,6 +11,8 @@
 // - declared errors are left out of responses and become messages of their own,
 //   sent as Connect error details;
 // - enum values are numbered from the lock, never by position;
+// - a response message's numbers come from one lock entry of its own, whatever
+//   shape its result has;
 // - removed numbers and names are written as `reserved` in the contract;
 // - nullable framework scalars and nullable lists keep their presence;
 // - a field's Connect JSON name must be its GraphQL name, or generation refuses;
@@ -86,6 +88,8 @@ interface Lock {
   version: string;
   messages: Record<string, LockEntry>;
   enums: Record<string, LockEntry>;
+  /** The generator's own: each response and error detail message's numbers, whatever shape its result has. */
+  responses?: Record<string, LockEntry>;
 }
 
 const BUILT_IN_SCALARS = new Set(specifiedScalarTypes.map((t) => t.name));
@@ -113,7 +117,8 @@ export function generateContract(options: ContractOptions): Contract {
   const { schema, packageName, serviceName } = options;
   const problems: string[] = [];
   const before: Lock = options.lock ? (JSON.parse(options.lock) as Lock) : NEW_LOCK();
-  let lock = structuredClone(before) as unknown as ProtoLock;
+  const { responses: responsesBefore = {}, ...protographicLock } = before;
+  let lock = structuredClone(protographicLock) as unknown as ProtoLock;
   const compileOptions = { serviceName, packageName, includeComments: true, queryIdempotency: 'NO_SIDE_EFFECTS' as const };
 
   // Each operation's document, renamed to its method's name, without its declared errors.
@@ -178,6 +183,7 @@ export function generateContract(options: ContractOptions): Contract {
 
   const gqlTypeNames = new Set(Object.keys(schema.getTypeMap()));
   const inputsWalked = new Set<string>();
+  const responses: Type[] = [];
   for (const { method, description, definition } of compiled) {
     for (const own of [`${method}Request`, `${method}Response`]) {
       if (gqlTypeNames.has(own)) problems.push(`the schema's type ${own} has the name the contract gives ${method}'s ${own.endsWith('Request') ? 'request' : 'response'}`);
@@ -185,6 +191,7 @@ export function generateContract(options: ContractOptions): Contract {
     const m = service.methods[method]!;
     m.comment = oneLine(description);
     const response = hoist(root, `${method}Response`, `${method}Response`, keys);
+    responses.push(response.type);
     walkInputs(root, root.lookupType(`${method}Request`), variablesOf(definition, schema), schema, problems, inputsWalked);
     const field = definition.selectionSet.selections[0] as FieldNode;
     const rootType = definition.operation === 'query' ? schema.getQueryType()! : schema.getMutationType()!;
@@ -198,6 +205,7 @@ export function generateContract(options: ContractOptions): Contract {
     service.remove(service.methods[name]!);
     root.remove(root.lookupType(`${name}Request`));
     const detail = hoist(root, `${name}Response`, name, keys);
+    responses.push(detail.type);
     detail.type.comment = oneLine(description);
     const selection = parse(`{ x ${errorSelections.get(name)} }`).definitions[0] as OperationDefinitionNode;
     walkOutputs(detail.type, (selection.selectionSet.selections[0] as FieldNode).selectionSet!, schema.getType(name) as GraphQLObjectType, schema, problems);
@@ -206,6 +214,11 @@ export function generateContract(options: ContractOptions): Contract {
 
   const after = lock as unknown as Lock;
   reserveRemovedNames(before.messages, after.messages);
+  after.responses = structuredClone(responsesBefore);
+  for (const type of responses) {
+    const known = Object.hasOwn(after.responses, type.name);
+    numberResponse(type, known ? after.responses[type.name]! : (after.responses[type.name] = { fields: {} }), known, keys);
+  }
   numberEnums(root, schema, after, problems);
   if (problems.length) throw new ContractError(problems);
   writeReserved(root, keys, after);
@@ -275,6 +288,50 @@ function hoist(root: protobuf.Root, from: string, to: string, keys: WeakMap<Type
   root.remove(wrapper);
   root.add(target);
   return { type: target, hoisted: true };
+}
+
+/**
+ * Numbers a response or error detail message's fields from its own lock
+ * entry, so a number stays with its field whether the result is an object
+ * (its fields hoisted) or a list or scalar (one field): protographic keeps
+ * those two shapes under different keys. A new entry takes protographic's
+ * numbers, so a contract written before this entry existed stays as it was;
+ * after that a new field gets a number its message never used, and a removed
+ * field's number and name are reserved.
+ */
+function numberResponse(type: Type, entry: LockEntry, known: boolean, keys: WeakMap<Type, string>): void {
+  const fields = [...type.fieldsArray];
+  const names = new Set(fields.map((f) => f.name));
+  const reservedNumbers = new Set(entry.reservedNumbers ?? []);
+  const reservedNames = new Set(entry.reservedNames ?? []);
+  for (const [name, number] of Object.entries(entry.fields)) {
+    if (names.has(name)) continue;
+    reservedNumbers.add(number);
+    reservedNames.add(name);
+    delete entry.fields[name];
+  }
+  const used = new Set([...Object.values(entry.fields), ...reservedNumbers]);
+  let next = Math.max(0, ...used) + 1;
+  for (const field of fields) {
+    reservedNames.delete(field.name);
+    if (Object.hasOwn(entry.fields, field.name)) continue;
+    const number = known || used.has(field.id) ? next : field.id;
+    entry.fields[field.name] = number;
+    used.add(number);
+    next = Math.max(next, number + 1);
+  }
+  for (const field of fields) type.remove(field);
+  for (const field of fields) {
+    field.id = entry.fields[field.name]!;
+    type.add(field);
+  }
+  if (reservedNumbers.size) entry.reservedNumbers = [...reservedNumbers];
+  else delete entry.reservedNumbers;
+  if (reservedNames.size) entry.reservedNames = [...reservedNames];
+  else delete entry.reservedNames;
+  // Its reserved numbers and names are this entry's, not protographic's.
+  keys.delete(type);
+  type.reserved = reservedFor(entry);
 }
 
 function variablesOf(definition: OperationDefinitionNode, schema: GraphQLSchema): [string, GraphQLInputType][] {
@@ -450,5 +507,5 @@ function canonicalLock(lock: Lock): Lock {
           return [key, out];
         }),
     );
-  return { version: lock.version, messages: entries(lock.messages), enums: entries(lock.enums) };
+  return { version: lock.version, messages: entries(lock.messages), enums: entries(lock.enums), responses: entries(lock.responses ?? {}) };
 }

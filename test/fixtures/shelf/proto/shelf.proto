@@ -23,7 +23,7 @@ service ShelfService {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
 
-  // Every item in the household, or only those of the kinds asked for.
+  // Every item in the household, or only those of the kinds asked for, leaving out the kind named in except.
   rpc Items(ItemsRequest) returns (ItemsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
   }
@@ -89,6 +89,7 @@ message ItemsRequest {
     repeated Kind items = 1;
   }
   KindsList kinds = 1;
+  Kind except = 2;
 }
 
 message ItemsResponse {
@@ -111,7 +112,7 @@ message ItemsResponse {
     bool seen = 9;
     TagsList tags = 10;
   }
-  // Every item in the household, or only those of the kinds asked for.
+  // Every item in the household, or only those of the kinds asked for, leaving out the kind named in except.
   repeated Items items = 1;
 }
 

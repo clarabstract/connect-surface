@@ -142,6 +142,28 @@ describe('outcomes', () => {
     assert.ok(films.items.length >= 1 && films.items.every((i) => i.kind === Kind.FILM));
   });
 
+  test('a nullable enum left out is not given; an unknown value is refused, never read as not given', async () => {
+    const film = (await client().addItem(newItem('Not a book', { kind: Kind.FILM }))).item!;
+    const noBooks = await client().items({ except: Kind.BOOK });
+    assert.ok(noBooks.items.some((i) => i.id === film.id) && noBooks.items.every((i) => i.kind !== Kind.BOOK));
+    const all = await client().items({ except: Kind.UNSPECIFIED });
+    assert.ok(all.items.some((i) => i.kind === Kind.BOOK));
+
+    const binary = service.client('connect-binary', member);
+    assert.equal((await refusal(binary.items({ except: 999 as Kind }))).code, Code.InvalidArgument);
+    assert.equal((await refusal(binary.items({ kinds: { items: [Kind.FILM, 999 as Kind] } }))).code, Code.InvalidArgument);
+    assert.equal((await refusal(binary.addItem(newItem('Odd kind', { kind: 999 as Kind })))).code, Code.InvalidArgument);
+
+    const { raw } = await import('./support/raw.ts');
+    const post = (body: string) =>
+      raw(service.port, `POST /shelf.v1.ShelfService/Items HTTP/1.1\nHost: x\nAuthorization: Bearer ${member}\nContent-Type: application/json\nConnection: close\nContent-Length: ${body.length}`, body);
+    for (const body of ['{"except":"KIND_ALBUM"}', '{"except":999}', '{"kinds":{"items":["KIND_ALBUM"]}}', '{"except":"KIND_FILM","limit":3}']) {
+      const answer = await post(body);
+      assert.equal(JSON.parse(answer.body).code, 'invalid_argument', body);
+    }
+    assert.equal((await post('{"except":"KIND_FILM"}')).status, 200);
+  });
+
   test('a repeated call with the same idempotency key returns the first result', async () => {
     const first = await client().addShelf({ name: 'Keyed', idempotencyKey: 'key-1' });
     const again = await client().addShelf({ name: 'Keyed', idempotencyKey: 'key-1' });

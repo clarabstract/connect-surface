@@ -88,7 +88,8 @@ npx buf generate
 From code: `import { describeService, generateContract } from 'connect-surface/generate'`.
 `generateContract({ schema, operations, packageName, serviceName, lock? })`
 returns `{ proto, lock }` as text; `schema` and `operations` can come from
-`describeService(typeDefs)` or from a command runner.
+`describeService(typeDefs)` (graphql-command-runner's, re-exported) or from a
+command runner.
 
 ### What the contract looks like
 
@@ -104,7 +105,10 @@ lock. The generator fixes what it gets wrong or leaves out (see
   object result its fields are the response's fields (`AddItemResponse { Item
   item = 1; }`, not wrapped in an `add_item` field). A list or scalar result
   can't be a message, so it is the one field named after the operation
-  (`ItemsResponse { repeated Items items = 1; }`).
+  (`ItemsResponse { repeated Items items = 1; }`). Either way its numbers
+  come from one lock entry of the generator's own (`responses` in the lock),
+  so a result that changes shape (an object to a list, or back) never gives a
+  used number to another field: the old fields' numbers and names are reserved.
 - **A link** (an entity inside another entity) is a message holding the
   linked entity's `id`.
 - **Declared errors aren't in the response.** Each error type (and the
@@ -190,8 +194,11 @@ caller's own cache may keep it.
 
 - Request fields are the operation's arguments under their GraphQL names;
   mutations not declared idempotent also take `idempotencyKey`, which the
-  runner adds and handles. A required enum left at 0 counts as not given, and
-  the runner refuses it as bad input.
+  runner adds and handles. An enum at 0 counts as not given (the runner
+  refuses that where a value is required). Any other number the enum doesn't
+  have (a removed value, or a made-up one), in a field, a list or an input
+  message, is refused as `invalid_argument`, never read as not given. JSON
+  with an unknown enum name or an unknown field is refused the same way.
 - JSON answers use the schema's field names and write zero values out
   (`"seen": false`, `"tags": {"items": []}`); a null field is absent, which is
   how protobuf JSON says null. Enum values travel as `KIND_BOOK`, not `BOOK`.
@@ -229,8 +236,9 @@ The form is picked by the request's `Content-Type`: `application/grpc-web*`
 gets the Connect protocol's JSON error. Without a valid token, a method that
 doesn't exist, a wrong HTTP method and a wrong content type all get the same
 401, so a caller without a token can't tell which methods exist. With one, an
-unknown method is 404, and a wrong HTTP method or content type is connect-node's
-405 or 415. A token check that throws is logged as graphql-surface's
+unknown method is `unimplemented` (501, or `grpc-status: 12`), answered and
+closed like the refusals above, and a wrong HTTP method or content type is
+connect-node's 405 or 415. A token check that throws is logged as graphql-surface's
 `logAuthenticateFailure` does.
 
 The reason the check isn't in connect-node's `requestGate`: connect-node
@@ -247,7 +255,13 @@ refusal itself instead, with connect-es's own error encoders.
   as it arrives, and connect-node answers `resource_exhausted` once it crosses
   the limit; it then reads and discards up to 256 KiB more before closing the
   connection (its own behaviour, for clients that send the whole body before
-  reading). The limit applies after decompression too.
+  reading).
+- **Compression:** none, either way (`acceptCompression: []`; in connect-es
+  the one list sets both what a request may use and what an answer may be
+  compressed with). A compressed request (`Content-Encoding: gzip` on the
+  Connect protocol, `Grpc-Encoding` on gRPC-Web) is refused as
+  `unimplemented`, and nothing runs. Answers are never compressed, whatever
+  `Accept-Encoding` says; a host that wants that can put it in front.
 - **`Expect: 100-continue`:** the surface sends `100 Continue` itself, and
   only once the token check and the stated length have passed. This needs the
   server's `checkContinue` event routed to `handle`.
@@ -273,17 +287,13 @@ clients (`createConnectTransport` with JSON, binary and GET, and
 also checked over raw sockets. The contract tests check the committed fixture
 contract is what the generator writes, rebuild it byte for byte, change the
 schema (a field removed, added and added back; an enum value inserted and
-one removed) and run `buf build` on each result. They need Node 24 or later
+one removed; a result turned from an object to a list and back, and from a
+list to an object) and run `buf build` on each result. They need Node 24 or later
 for `--test-global-setup`.
 
 The siblings are installed as copies (`install-links=true`), so every package
 shares one copy of `graphql`. After rebuilding a sibling, run
 `npm run refresh-siblings`; `npm test` refuses to run against stale copies.
-
-`src/generate/describe-service.ts` imports three of graphql-command-runner's
-built modules by path, past its exports, because the runner offers no way to
-get its schema and response documents without a database. It is a stopgap
-until the runner exports that.
 
 ## Design notes
 

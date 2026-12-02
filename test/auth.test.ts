@@ -83,9 +83,39 @@ describe('without a valid token', () => {
     assert.equal(answer.status, 401);
   });
 
-  test('an unknown method with a valid token is not found', async () => {
-    const answer = await raw(service.port, `POST /shelf.v1.ShelfService/NoSuchMethod HTTP/1.1\nHost: x\nAuthorization: Bearer ${member}\nContent-Type: application/json\nContent-Length: 2`, '{}');
-    assert.equal(answer.status, 404);
+  test('an unknown method with a valid token is unimplemented, its body unread, and the connection closes', async () => {
+    const started = Date.now();
+    // A stated length within the limit, and none of it sent.
+    const answer = await raw(service.port, `POST /shelf.v1.ShelfService/NoSuchMethod HTTP/1.1\nHost: x\nAuthorization: Bearer ${member}\nContent-Type: application/json\nContent-Length: 1000`, '', 3000);
+    assert.equal(JSON.parse(answer.body).code, 'unimplemented');
+    assert.equal(answer.closed, true);
+    assert.ok(Date.now() - started < 1500, `answered after ${Date.now() - started} ms`);
+    const grpcWeb = await raw(service.port, `POST /shelf.v1.ShelfService/NoSuchMethod HTTP/1.1\nHost: x\nAuthorization: Bearer ${member}\nContent-Type: application/grpc-web+proto\nContent-Length: 5`, Buffer.alloc(5));
+    assert.equal(grpcWeb.headers['grpc-status'], String(Code.Unimplemented));
+    assert.equal(grpcWeb.closed, true);
+  });
+});
+
+describe('compression', () => {
+  test('a compressed request is refused as unimplemented, and nothing runs', async () => {
+    const { gzipSync } = await import('node:zlib');
+    const body = gzipSync('{"name":"Gzipped"}');
+    const answer = await raw(service.port, `POST ${PATH} HTTP/1.1\nHost: x\nAuthorization: Bearer ${member}\nContent-Type: application/json\nContent-Encoding: gzip\nContent-Length: ${body.length}`, body);
+    assert.equal(answer.status, 501);
+    assert.equal(JSON.parse(answer.body).code, 'unimplemented');
+    const grpcWeb = await raw(service.port, `POST ${PATH} HTTP/1.1\nHost: x\nAuthorization: Bearer ${member}\nContent-Type: application/grpc-web+proto\nGrpc-Encoding: gzip\nContent-Length: 5`, Buffer.alloc(5));
+    assert.match(grpcWeb.text, /grpc-status: ?12\b/i);
+    const rows = await service.db.connect('postgres').unsafe(`select count(*)::int n from shelf where name = 'Gzipped'`);
+    assert.equal(rows[0]!.n, 0);
+  });
+
+  test('an answer is never compressed, whatever the caller accepts', async () => {
+    // Well over the library's 1 KiB threshold for compressing an answer.
+    const body = JSON.stringify({ name: `Long ${'x'.repeat(4000)}` });
+    const answer = await raw(service.port, `POST ${PATH} HTTP/1.1\nHost: x\nAuthorization: Bearer ${member}\nContent-Type: application/json\nAccept-Encoding: gzip, br\nContent-Length: ${body.length}`, body);
+    assert.equal(answer.status, 200);
+    assert.equal(answer.headers['content-encoding'], undefined);
+    assert.match(answer.body, /x{4000}/);
   });
 });
 

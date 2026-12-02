@@ -107,6 +107,35 @@ describe('a schema change', () => {
     assert.equal(fourth.proto, third.proto);
     assert.equal(fourth.lock, third.lock);
   });
+
+  test('an object result that becomes a list never reuses its fields\' numbers, and back again', async () => {
+    const original = await contractFor(await shelfSchema());
+    const listed = await contractFor((await shelfSchema()).replace('whoami: Caller!', 'whoami: [String!]!'), original.lock);
+    const asList = block(listed.proto, 'message', 'WhoamiResponse');
+    assert.match(asList, /repeated string whoami = 4;/);
+    assert.match(asList, /reserved 1 to 3;/);
+    assert.match(asList, /"tenant_id"/);
+    await bufBuild(listed.proto);
+    const back = await contractFor(await shelfSchema(), listed.lock);
+    const asObject = block(back.proto, 'message', 'WhoamiResponse');
+    assert.match(asObject, /string tenant_id = 5;/);
+    assert.match(asObject, /string user_id = 6;/);
+    assert.match(asObject, /string roles = 7;/);
+    assert.match(asObject, /reserved 1 to 4;/);
+    assert.match(asObject, /reserved "whoami";/);
+    await bufBuild(back.proto);
+  });
+
+  test('a list result that becomes an object never reuses the list\'s number', async () => {
+    const original = await contractFor(await shelfSchema());
+    const changed = await contractFor((await shelfSchema()).replace('items(kinds: [Kind!], except: Kind): [Item!]!', 'items(kinds: [Kind!], except: Kind): Shelf!'), original.lock);
+    const items = block(changed.proto, 'message', 'ItemsResponse');
+    assert.match(items, /string id = 2;/);
+    assert.match(items, /string name = 3;/);
+    assert.match(items, /reserved 1;/);
+    assert.match(items, /reserved "items";/);
+    await bufBuild(changed.proto);
+  });
 });
 
 describe('schemas the contract refuses', () => {

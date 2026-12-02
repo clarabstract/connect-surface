@@ -41,7 +41,12 @@ function enumNaming(desc: DescEnum) {
 
 function enumIn(desc: DescEnum, number: number): string | undefined {
   // 0 is "not given"; GraphQL then refuses it where a value is required.
-  return enumNaming(desc).byNumber.get(number);
+  if (number === 0) return undefined;
+  const name = enumNaming(desc).byNumber.get(number);
+  // An unknown number (a removed value, or one the caller made up) is refused,
+  // never read as "not given".
+  if (name === undefined) throw new ConnectError(`${number} is not a value of ${desc.typeName}`, Code.InvalidArgument);
+  return name;
 }
 
 function enumOut(desc: DescEnum, name: unknown): number {
