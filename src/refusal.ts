@@ -5,15 +5,16 @@ import { setTrailerStatus } from '@connectrpc/connect/protocol-grpc';
 import { answerAndClose } from 'node-http-refusal';
 
 // The one place that answers a request connect-node never sees: a refusal
-// from the request's headers alone, before any of its body is read. It is
-// HTTP/1.1-specific: the answer carries `Connection: close` and the socket is
-// destroyed once it is written, so nothing more of the body is read. Over
-// HTTP/2 (not served yet) only this function changes: end the stream, not
-// the connection.
+// from the request's headers alone, before any of its body is read. Nothing
+// here depends on the HTTP version: node-http-refusal's `answerAndClose`
+// does. Over HTTP/1.1 the answer carries `Connection: close` and the socket
+// is destroyed once it is written; over HTTP/2 the answer's stream is reset
+// once it is written and the session stays open. Either way nothing more of
+// the body is read.
 
 const GRPC = /^application\/grpc(?:-web(?:-text)?)?(?:[+;]|$)/i;
 
-/** Answers `error` in the form the request's protocol reads errors in, then ends the connection. */
+/** Answers `error` in the form the request's protocol reads errors in, then ends the connection (HTTP/1.1) or the stream (HTTP/2). */
 export function refuse(req: IncomingMessage, res: ServerResponse, error: ConnectError): void {
   const headers: Record<string, string> = {};
   error.metadata.forEach((value, name) => (headers[name] = value));

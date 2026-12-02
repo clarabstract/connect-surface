@@ -29,15 +29,52 @@ The package has two halves:
   0.25.0, an optional peer dependency that pulls in React 19 and about 60 MB.
   Install it as a dev dependency so it stays out of the service's image.
 
-## Not served yet
+## HTTP/1.1 and HTTP/2, and native gRPC
 
-- **Native gRPC.** gRPC needs HTTP/2, and this step serves HTTP/1.1 only. The
-  handler has gRPC switched on, so the same handler can be mounted on an
-  HTTP/2 listener later, but the refusal it writes before connect-node runs
-  (`src/refusal.ts`) is HTTP/1.1's: it sends `Connection: close` and destroys
-  the socket. Over HTTP/2 that function must end the stream instead. Nothing
-  else should need to change.
+The surface is the same code on both. `service-surfaces-host` can serve it
+from two ports in one process: HTTP/1.1 on one, HTTP/2 (cleartext, by prior
+knowledge) on the other, both over the same handler and database pool.
+Connect, gRPC-Web and GET work on either. **Native gRPC** needs HTTP/2, so it
+is served on the HTTP/2 port only; connect-node does it itself there, and the
+handler has it switched on.
+
+- **A refusal** (`src/refusal.ts`, through node-http-refusal's
+  `answerAndClose`) ends the connection on HTTP/1.1, with `Connection:
+  close`, and only its own stream on HTTP/2, with a reset after the answer
+  and no `Connection` header. They differ because an HTTP/2 session carries
+  many callers' calls at once, and a stream can be ended by itself;
+  [node-http-refusal's README](../node-http-refusal/README.md) has the
+  reasoning. Nothing in this package tells the two versions apart.
+- **Timeouts and limits** on HTTP/2 are the host's: a call still open after
+  `requestTimeoutSeconds` is ended, an idle session is closed, and one
+  session has at most 100 streams. `maxRequestBodySize` applies as on
+  HTTP/1.1; a gRPC message states its own length, so one over the limit is
+  refused (`resource_exhausted`) without being read.
+- **gRPC statuses** over HTTP/2, as the host's tests check them: 0 with the
+  message; a declared error 9 (`failed_precondition`) or 5 (`not_found`) with
+  the error as a detail; bad input 3; no valid token 16, trailers-only, with
+  `WWW-Authenticate: Bearer`; a token without the scope 7; a handler that
+  throws 13, masked; over the limit 8; an unknown method 12.
+
+Not done:
+
+- **`grpc-timeout` is parsed but not enforced.** connect-node refuses one
+  that doesn't parse (3) and sets the handler's abort signal when it
+  passes, but the command runner doesn't take a signal, so a call past its
+  deadline still runs and answers. The same holds for gRPC-Web on HTTP/1.1.
+- **A refused compressed message names no encodings.** The gRPC spec says
+  the `unimplemented` answer should carry `grpc-accept-encoding`; connect-node
+  writes that answer, and with no compression accepted it sends none.
 - Streaming methods (every operation is unary), and browser preflight (CORS).
+
+### Not verified
+
+- A platform's HTTP/2-only mode (Cloud Run's end-to-end HTTP/2): nothing was
+  deployed. A gRPC health check (`grpc.health.v1`) is not served, which is
+  what a gRPC liveness probe there would need.
+- Clients other than Node's. Native gRPC was tested with Node's `http2`
+  client and hand-framed protobuf messages, not grpc-go, grpc-java, grpcurl
+  or connect-node's own gRPC client.
 
 ## Writing the contract (the service author's workflow)
 
@@ -220,9 +257,10 @@ name carries the package (`shelf.v1.TitleTaken`), which protobuf can't leave out
 The token check runs in `handle`, before connect-node is given the request,
 for every path, method and content type. Each refusal below is answered from
 the headers alone, with `Connection: close`, and the socket is destroyed once
-the answer is written, so none of the body is read or waited for.
+the answer is written, so none of the body is read or waited for. (Over
+HTTP/2 the answer's stream is reset instead; see above.)
 
-| Request | Code | Connect / GET / anything else | gRPC-Web |
+| Request | Code | Connect / GET / anything else | gRPC and gRPC-Web |
 | --- | --- | --- | --- |
 | No valid token (missing, forged, expired, another audience, no user) | `unauthenticated` | 401 JSON, `WWW-Authenticate: Bearer` | 200, `grpc-status: 16` |
 | A `Tenant-Id` the token doesn't list, a token with no tenant | `permission_denied` | 403 JSON | `grpc-status: 7` |
