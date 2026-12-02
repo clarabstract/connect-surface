@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "description": "Serves a GraphQL schema's operations as Connect RPC methods, with the token check before any body is read, and writes their protobuf contract at build time",
+  "license": "MIT",
   "type": "module",
   "engines": {
     "node": ">=22.15"
