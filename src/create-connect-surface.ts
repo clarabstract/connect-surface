@@ -159,6 +159,12 @@ export function createConnectSurface(options: ConnectSurfaceOptions): ConnectSur
       },
       maxBodySize: limit,
       tooLarge: () => refusalFor(req, new ConnectError(`The request body must not exceed ${limit} bytes.`, Code.ResourceExhausted)),
+      // The generic answer a failure outside an operation gets.
+      failure: { status: 500, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ message: MASKED_MESSAGE }) },
+    }).catch((error: unknown) => {
+      // admitRequest has answered with `failure` and closed: only the log is left.
+      logger.error('the Connect surface failed before its handler', { method: req.method, path: requestPath(req.url), error: errorDetails(error) });
+      return undefined;
     });
     if (!admitted) return;
     const length = req.headers['content-length'];
