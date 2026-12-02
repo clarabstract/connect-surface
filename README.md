@@ -131,8 +131,7 @@ command runner.
 ### What the contract looks like
 
 protographic does the type mapping and numbers message fields through its
-lock. The generator fixes what it gets wrong or leaves out (see
-`C:\agents\solutions\framework-runtime\SPIKES.md`, "The generator"):
+lock. The generator fixes what it gets wrong or leaves out:
 
 - **One method per operation**, named after it with a capital first letter
   (`addItem` is `AddItem`), taking `<Method>Request` and returning
@@ -333,11 +332,3 @@ for `--test-global-setup`.
 The siblings are installed as copies (`install-links=true`), so every package
 shares one copy of `graphql`. After rebuilding a sibling, run
 `npm run refresh-siblings`; `npm test` refuses to run against stale copies.
-
-## Design notes
-
-The plan is `C:\agents\solutions\framework-runtime\spec\solution-spec.yaml`,
-component `connect-surface`. Spike results it builds on:
-`C:\agents\solutions\framework-runtime\SPIKES.md` ("The generator", "Connect
-itself", "Reject before parsing", "The limits") and
-`C:\agents\packages\runtime-spikes\http2-refusal\README.md` (question 4).
