@@ -167,6 +167,24 @@ describe('the body limit', () => {
     const answer = await raw(small.port, `POST ${PATH} HTTP/1.1\nHost: x\nAuthorization: Bearer ${member}\nContent-Type: application/json\nTransfer-Encoding: chunked`, body);
     assert.equal(answer.status, 429);
     assert.equal(JSON.parse(answer.body).code, 'resource_exhausted');
+    assert.equal(answer.headers['connection'], 'close');
+    assert.equal(answer.closed, true);
+  });
+
+  test('a body with no stated length is refused once it passes the limit, without waiting for the rest', async () => {
+    const started = Date.now();
+    // Over the limit, and never finished: the answer must not wait for the rest of the body.
+    const chunk = 'x'.repeat(2000);
+    const answer = await raw(
+      small.port,
+      `POST ${PATH} HTTP/1.1\nHost: x\nAuthorization: Bearer ${member}\nContent-Type: application/json\nTransfer-Encoding: chunked`,
+      `${chunk.length.toString(16)}\r\n${chunk}\r\n`,
+      3000,
+    );
+    assert.equal(JSON.parse(answer.body).code, 'resource_exhausted');
+    assert.equal(answer.headers['connection'], 'close');
+    assert.equal(answer.closed, true);
+    assert.ok(Date.now() - started < 1500, `closed after ${Date.now() - started} ms`);
   });
 
   test('a message within the limit is served', async () => {

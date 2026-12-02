@@ -83,7 +83,7 @@ for (const way of WAYS) {
     test('a query for an ID that matches nothing is not found', async () => {
       const error = await refusal(service.client(way, member).item({ id: '0'.repeat(26) }));
       assert.equal(error.code, Code.NotFound);
-      assert.equal(error.findDetails(NotFoundSchema)[0]?.message, 'Nothing in this tenant has that ID.');
+      assert.equal(error.findDetails(NotFoundSchema)[0]?.message, 'Nothing was found in this tenant.');
     });
   });
 }

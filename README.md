@@ -146,7 +146,7 @@ const connect = createConnectSurface({
   authenticate: tokenCheck.authenticate,   // from createTokenCheck
   service: MediaWishlistService,           // the generated service descriptor
   maxRequestBodySize: 1024 * 1024,         // the default
-  logger,                                  // { error, warn }; console by default
+  logger,                                  // { error, warn }; console by default; one that throws is ignored
 });
 
 // In the host's router:
@@ -178,8 +178,7 @@ method with no operation, a query not marked free of side effects (or a
 mutation that is), or a request message missing one of the operation's
 arguments. Write the contract again when it says so.
 
-Exports: `createConnectSurface`, `DEFAULT_MAX_REQUEST_BODY_SIZE`
-(`1048576`), `NOT_FOUND_MESSAGE`, and the types `ConnectSurfaceOptions`,
+Exports: `createConnectSurface` and the types `ConnectSurfaceOptions`,
 `ConnectSurface` and `Runner`. From `connect-surface/generate`:
 `generateContract`, `describeService`, `ContractError`, `protocJsonName` and
 their types.
@@ -206,7 +205,7 @@ caller's own cache may keep it.
 | Outcome (runner) | Connect code | HTTP (Connect protocol) | Body |
 | --- | --- | --- | --- |
 | A declared error | `failed_precondition` | 400 | its `message`, and a detail of the error's type (`shelf.v1.TitleTaken`) holding its fields |
-| `NotFound` in a payload, or a query for one record (a nullable entity) that found none; any other null result is a success with its field unset | `not_found` | 404 | its `message` (`Nothing in this tenant has that ID.` for the query), and a `NotFound` detail |
+| `NotFound` in a payload, or a query for one record (a nullable entity) that found none; any other null result is a success with its field unset | `not_found` | 404 | its `message` (`Nothing was found in this tenant.` for the query), and a `NotFound` detail |
 | Bad input (malformed values, a handler's `badInput`) | `invalid_argument` | 400 | the runner's message |
 | A role or scope not allowed | `permission_denied` | 403 | the runner's message |
 | An unexpected failure | `internal` | 500 | `Unexpected error.`; the cause is logged |
@@ -253,9 +252,11 @@ refusal itself instead, with connect-es's own error encoders.
   a buffer of the stated length before reading). A stated length over it is
   refused from the headers, as above. A body with no stated length is counted
   as it arrives, and connect-node answers `resource_exhausted` once it crosses
-  the limit; it then reads and discards up to 256 KiB more before closing the
-  connection (its own behaviour, for clients that send the whole body before
-  reading).
+  the limit. Such a request is answered with keep-alive off, so the answer
+  carries `Connection: close` and the connection ends once it is written,
+  with nothing more read (connect-node would otherwise read and discard up
+  to 256 KiB more to keep the connection). The cost: a call with no stated
+  length that succeeds doesn't keep its connection either.
 - **Compression:** none, either way (`acceptCompression: []`; in connect-es
   the one list sets both what a request may use and what an answer may be
   compressed with). A compressed request (`Content-Encoding: gzip` on the

@@ -19,14 +19,11 @@ import {
   type Logger,
   type Outcome,
 } from 'graphql-command-runner';
-import { logAuthenticateFailure, type Authenticate } from 'jwt-tenant-auth';
-import { headersOf, requestPath, sendContinueIfAsked, takeRequestInTurn } from 'node-http-refusal';
+import { callerOrRefusal, type Authenticate } from 'jwt-tenant-auth';
+import { headersOf, readMaxRequestBodySize, requestPath, sendContinueIfAsked, takeRequestInTurn } from 'node-http-refusal';
 import { ContractMismatch, fieldByName, messageFrom, variablesFrom } from './messages.ts';
 import { refuse } from './refusal.ts';
 
-export const DEFAULT_MAX_REQUEST_BODY_SIZE = 1024 * 1024;
-/** The message of the NotFound a query answers when nothing in the tenant has the ID it asked for. */
-export { NOT_FOUND_MESSAGE };
 
 /** What the surface uses of the command runner. */
 export type Runner = Pick<CommandRunner, 'operations' | 'execute'>;
@@ -75,8 +72,7 @@ export function createConnectSurface(options: ConnectSurfaceOptions): ConnectSur
   if (typeof options?.authenticate !== 'function') problems.push('authenticate must be a function');
   const service = options?.service;
   if (service?.kind !== 'service') problems.push('service must be a service descriptor from the generated code');
-  const limit = options?.maxRequestBodySize ?? DEFAULT_MAX_REQUEST_BODY_SIZE;
-  if (!Number.isSafeInteger(limit) || limit < 1) problems.push('maxRequestBodySize must be a whole number of bytes, at least 1');
+  const limit = readMaxRequestBodySize(options?.maxRequestBodySize, problems);
   const bound = problems.length ? [] : bindMethods(runner, service, problems);
   if (problems.length) throw new TypeError(`The Connect surface can't start:\n${problems.map((p) => `- ${p}`).join('\n')}`);
 
@@ -145,22 +141,12 @@ export function createConnectSurface(options: ConnectSurfaceOptions): ConnectSur
   });
 
   async function serve(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    let result: Awaited<ReturnType<Authenticate>>;
-    try {
-      result = await authenticate(headersOf(req));
-    } catch (error) {
-      logAuthenticateFailure(logger, error, { method: req.method, path: requestPath(req.url) });
-      refuse(req, res, new ConnectError(MASKED_MESSAGE, Code.Internal));
-      return;
-    }
-    if (result?.ok !== true || result.caller === null || typeof result.caller !== 'object') {
-      const outcome = (result as { outcome?: unknown } | undefined)?.outcome;
-      if (result?.ok === false && Object.hasOwn(REFUSAL_CODES, String(outcome)) && typeof result.message === 'string') {
-        const code = REFUSAL_CODES[outcome as keyof typeof REFUSAL_CODES];
+    const result = await callerOrRefusal(() => authenticate(headersOf(req)), logger, { method: req.method, path: requestPath(req.url) });
+    if (!result.ok) {
+      if (result.outcome === 'internal') refuse(req, res, new ConnectError(MASKED_MESSAGE, Code.Internal));
+      else {
+        const code = REFUSAL_CODES[result.outcome];
         refuse(req, res, new ConnectError(result.message, code, code === Code.Unauthenticated ? { 'www-authenticate': 'Bearer' } : undefined));
-      } else {
-        logger.error('authenticate returned something that is neither a caller nor a refusal', { ok: (result as { ok?: unknown })?.ok, outcome });
-        refuse(req, res, new ConnectError(MASKED_MESSAGE, Code.Internal));
       }
       return;
     }
@@ -171,6 +157,12 @@ export function createConnectSurface(options: ConnectSurfaceOptions): ConnectSur
     }
     // Every check the headers allow has passed: a caller that asked before sending its body may send it now.
     sendContinueIfAsked(req, res);
+    // A body of no stated length can pass the limit as it arrives. connect-node
+    // then answers resource_exhausted but reads on, up to 256 KiB more, to keep
+    // the connection; with keep-alive off it doesn't, and Node closes the
+    // connection once the answer is written, as after every other refusal.
+    // Such a call that succeeds loses keep-alive too.
+    if (length === undefined) res.shouldKeepAlive = false;
     callers.set(req, result.caller);
     handler(req, res);
   }
