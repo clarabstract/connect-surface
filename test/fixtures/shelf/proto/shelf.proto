@@ -1,0 +1,259 @@
+syntax = "proto3";
+package shelf.v1;
+
+import "google/protobuf/wrappers.proto";
+
+service ShelfService {
+  // Adds an item, on a shelf if one is named. Refused if the household already has an item with that title.
+  rpc AddItem(AddItemRequest) returns (AddItemResponse) {}
+
+  // Adds an item, then fails with a detail that must not reach the caller.
+  rpc AddItemThenThrow(AddItemThenThrowRequest) returns (AddItemThenThrowResponse) {}
+
+  // Adds a shelf.
+  rpc AddShelf(AddShelfRequest) returns (AddShelfResponse) {}
+
+  // Only admins may call it.
+  rpc AdminReport(AdminReportRequest) returns (AdminReportResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // One item, or nothing when no item in the household has that ID.
+  rpc Item(ItemRequest) returns (ItemResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Every item in the household, or only those of the kinds asked for.
+  rpc Items(ItemsRequest) returns (ItemsResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
+  // Marks an item seen. Repeating it changes nothing further.
+  rpc MarkSeen(MarkSeenRequest) returns (MarkSeenResponse) {}
+
+  // Removes an item.
+  rpc RemoveItem(RemoveItemRequest) returns (RemoveItemResponse) {}
+
+  // Refuses a blank title as bad input.
+  rpc RenameItem(RenameItemRequest) returns (RenameItemResponse) {}
+
+  // Who the database sees as the caller.
+  rpc Whoami(WhoamiRequest) returns (WhoamiResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+}
+
+message AddItemRequest {
+  NewItem item = 1;
+  google.protobuf.StringValue shelf_id = 2;
+  google.protobuf.StringValue idempotency_key = 3;
+}
+
+message NewItem {
+  message TagsList {
+    repeated string items = 1;
+  }
+  string title = 1;
+  Kind kind = 2;
+  string added_on = 3;
+  google.protobuf.StringValue price = 4;
+  google.protobuf.StringValue note = 5;
+  google.protobuf.Int32Value rating = 6;
+  TagsList tags = 7;
+}
+
+message AddItemThenThrowRequest {
+  string title = 1;
+  google.protobuf.StringValue idempotency_key = 2;
+}
+
+message AddShelfRequest {
+  string name = 1;
+  google.protobuf.StringValue idempotency_key = 2;
+}
+
+message AdminReportRequest {
+}
+
+message AdminReportResponse {
+  // Only admins may call it.
+  google.protobuf.StringValue admin_report = 1;
+}
+
+message ItemRequest {
+  string id = 1;
+}
+
+message ItemsRequest {
+  message KindsList {
+    repeated Kind items = 1;
+  }
+  KindsList kinds = 1;
+}
+
+message ItemsResponse {
+  message Items {
+    message Shelf {
+      string id = 1;
+    }
+    message TagsList {
+      repeated string items = 1;
+    }
+    string id = 1;
+    string title = 2;
+    Kind kind = 3;
+    // The shelf it sits on, if any.
+    Shelf shelf = 4;
+    string added_on = 5;
+    google.protobuf.StringValue price = 6;
+    google.protobuf.StringValue note = 7;
+    google.protobuf.Int32Value rating = 8;
+    bool seen = 9;
+    TagsList tags = 10;
+  }
+  // Every item in the household, or only those of the kinds asked for.
+  repeated Items items = 1;
+}
+
+message MarkSeenRequest {
+  string id = 1;
+}
+
+message RemoveItemRequest {
+  string id = 1;
+  google.protobuf.StringValue idempotency_key = 2;
+}
+
+message RenameItemRequest {
+  string id = 1;
+  string title = 2;
+  google.protobuf.StringValue idempotency_key = 3;
+}
+
+message WhoamiRequest {
+}
+
+message AddItemResponse {
+  message Item {
+    message Shelf {
+      string id = 1;
+    }
+    message TagsList {
+      repeated string items = 1;
+    }
+    string id = 1;
+    string title = 2;
+    Kind kind = 3;
+    // The shelf it sits on, if any.
+    Shelf shelf = 4;
+    string added_on = 5;
+    google.protobuf.StringValue price = 6;
+    google.protobuf.StringValue note = 7;
+    google.protobuf.Int32Value rating = 8;
+    bool seen = 9;
+    TagsList tags = 10;
+  }
+  Item item = 1;
+}
+
+message AddItemThenThrowResponse {
+  message Item {
+    message Shelf {
+      string id = 1;
+    }
+    message TagsList {
+      repeated string items = 1;
+    }
+    string id = 1;
+    string title = 2;
+    Kind kind = 3;
+    // The shelf it sits on, if any.
+    Shelf shelf = 4;
+    string added_on = 5;
+    google.protobuf.StringValue price = 6;
+    google.protobuf.StringValue note = 7;
+    google.protobuf.Int32Value rating = 8;
+    bool seen = 9;
+    TagsList tags = 10;
+  }
+  Item item = 1;
+}
+
+message AddShelfResponse {
+  string id = 1;
+  string name = 2;
+}
+
+message ItemResponse {
+  message Shelf {
+    string id = 1;
+  }
+  message TagsList {
+    repeated string items = 1;
+  }
+  string id = 1;
+  string title = 2;
+  Kind kind = 3;
+  // The shelf it sits on, if any.
+  Shelf shelf = 4;
+  string added_on = 5;
+  google.protobuf.StringValue price = 6;
+  google.protobuf.StringValue note = 7;
+  google.protobuf.Int32Value rating = 8;
+  bool seen = 9;
+  TagsList tags = 10;
+}
+
+message MarkSeenResponse {
+  google.protobuf.StringValue id = 1;
+}
+
+message RemoveItemResponse {
+  google.protobuf.StringValue id = 1;
+}
+
+message RenameItemResponse {
+  google.protobuf.StringValue id = 1;
+}
+
+message WhoamiResponse {
+  string tenant_id = 1;
+  string user_id = 2;
+  string roles = 3;
+}
+
+// The record the operation addresses doesn't exist.
+message NotFound {
+  string message = 1;
+}
+
+// The household already has an item with exactly this title.
+message TitleTaken {
+  message Item {
+    message Shelf {
+      string id = 1;
+    }
+    message TagsList {
+      repeated string items = 1;
+    }
+    string id = 1;
+    string title = 2;
+    Kind kind = 3;
+    // The shelf it sits on, if any.
+    Shelf shelf = 4;
+    string added_on = 5;
+    google.protobuf.StringValue price = 6;
+    google.protobuf.StringValue note = 7;
+    google.protobuf.Int32Value rating = 8;
+    bool seen = 9;
+    TagsList tags = 10;
+  }
+  string message = 1;
+  Item item = 2;
+}
+
+enum Kind {
+  KIND_UNSPECIFIED = 0;
+  KIND_BOOK = 1;
+  KIND_FILM = 2;
+}

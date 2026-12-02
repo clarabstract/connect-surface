@@ -1,0 +1,65 @@
+{
+  "name": "connect-surface",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Serves a GraphQL schema's operations as Connect RPC methods, with the token check before any body is read, and writes their protobuf contract at build time",
+  "type": "module",
+  "engines": {
+    "node": ">=22.15"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./generate": {
+      "types": "./dist/generate/index.d.ts",
+      "default": "./dist/generate/index.js"
+    }
+  },
+  "bin": {
+    "connect-surface-contract": "./dist/generate/cli.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "prepare": "npm run build",
+    "typecheck": "tsc -p tsconfig.json",
+    "check-siblings": "node scripts/sibling-copies.mjs check",
+    "refresh-siblings": "node scripts/sibling-copies.mjs refresh && npm install",
+    "test": "npm run check-siblings && npm run build && npm run typecheck && node --test --test-global-setup=test/support/global-setup.ts \"test/**/*.test.ts\"",
+    "contract:fixture": "node src/generate/cli.ts --schema test/fixtures/shelf/framework.graphql --schema test/fixtures/shelf/schema.graphql --package shelf.v1 --service ShelfService --out test/fixtures/shelf/proto/shelf.proto && cd test/fixtures/shelf && buf generate"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "2.17.0",
+    "@connectrpc/connect": "2.3.0",
+    "@connectrpc/connect-node": "2.3.0"
+  },
+  "peerDependencies": {
+    "@wundergraph/protographic": "0.25.0",
+    "graphql": "16.15.0",
+    "graphql-command-runner": "0.1.0",
+    "graphql-surface": "0.1.0"
+  },
+  "peerDependenciesMeta": {
+    "@wundergraph/protographic": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@bufbuild/buf": "1.75.0",
+    "@bufbuild/protoc-gen-es": "2.17.0",
+    "@embedded-postgres/windows-x64": "18.7.0-beta.19",
+    "@types/node": "22.20.7",
+    "@wundergraph/protographic": "0.25.0",
+    "embedded-postgres": "18.7.0-beta.19",
+    "graphql": "16.15.0",
+    "graphql-command-runner": "file:../graphql-command-runner",
+    "graphql-surface": "file:../graphql-surface",
+    "jwt-tenant-auth": "file:../jwt-tenant-auth",
+    "postgres": "4.1.1",
+    "typescript": "6.0.3"
+  }
+}

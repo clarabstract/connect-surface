@@ -1,0 +1,2 @@
+*.proto text eol=lf
+*.lock.json text eol=lf

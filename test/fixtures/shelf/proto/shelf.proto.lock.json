@@ -1,0 +1,287 @@
+{
+  "version": "1.0.0",
+  "messages": {
+    "AddItemRequest": {
+      "fields": {
+        "item": 1,
+        "shelf_id": 2,
+        "idempotency_key": 3
+      }
+    },
+    "AddItemResponse": {
+      "fields": {
+        "add_item": 1
+      }
+    },
+    "AddItemResponse.AddItem": {
+      "fields": {
+        "item": 1
+      }
+    },
+    "AddItemResponse.AddItem.Item": {
+      "fields": {
+        "id": 1,
+        "title": 2,
+        "kind": 3,
+        "shelf": 4,
+        "added_on": 5,
+        "price": 6,
+        "note": 7,
+        "rating": 8,
+        "seen": 9,
+        "tags": 10
+      }
+    },
+    "AddItemResponse.AddItem.Item.Shelf": {
+      "fields": {
+        "id": 1
+      }
+    },
+    "AddItemThenThrowRequest": {
+      "fields": {
+        "title": 1,
+        "idempotency_key": 2
+      }
+    },
+    "AddItemThenThrowResponse": {
+      "fields": {
+        "add_item_then_throw": 1
+      }
+    },
+    "AddItemThenThrowResponse.AddItemThenThrow": {
+      "fields": {
+        "item": 1
+      }
+    },
+    "AddItemThenThrowResponse.AddItemThenThrow.Item": {
+      "fields": {
+        "id": 1,
+        "title": 2,
+        "kind": 3,
+        "shelf": 4,
+        "added_on": 5,
+        "price": 6,
+        "note": 7,
+        "rating": 8,
+        "seen": 9,
+        "tags": 10
+      }
+    },
+    "AddItemThenThrowResponse.AddItemThenThrow.Item.Shelf": {
+      "fields": {
+        "id": 1
+      }
+    },
+    "AddShelfRequest": {
+      "fields": {
+        "name": 1,
+        "idempotency_key": 2
+      }
+    },
+    "AddShelfResponse": {
+      "fields": {
+        "add_shelf": 1
+      }
+    },
+    "AddShelfResponse.AddShelf": {
+      "fields": {
+        "id": 1,
+        "name": 2
+      }
+    },
+    "AdminReportRequest": {
+      "fields": {}
+    },
+    "AdminReportResponse": {
+      "fields": {
+        "admin_report": 1
+      }
+    },
+    "ItemRequest": {
+      "fields": {
+        "id": 1
+      }
+    },
+    "ItemResponse": {
+      "fields": {
+        "item": 1
+      }
+    },
+    "ItemResponse.Item": {
+      "fields": {
+        "id": 1,
+        "title": 2,
+        "kind": 3,
+        "shelf": 4,
+        "added_on": 5,
+        "price": 6,
+        "note": 7,
+        "rating": 8,
+        "seen": 9,
+        "tags": 10
+      }
+    },
+    "ItemResponse.Item.Shelf": {
+      "fields": {
+        "id": 1
+      }
+    },
+    "ItemsRequest": {
+      "fields": {
+        "kinds": 1
+      }
+    },
+    "ItemsResponse": {
+      "fields": {
+        "items": 1
+      }
+    },
+    "ItemsResponse.Items": {
+      "fields": {
+        "id": 1,
+        "title": 2,
+        "kind": 3,
+        "shelf": 4,
+        "added_on": 5,
+        "price": 6,
+        "note": 7,
+        "rating": 8,
+        "seen": 9,
+        "tags": 10
+      }
+    },
+    "ItemsResponse.Items.Shelf": {
+      "fields": {
+        "id": 1
+      }
+    },
+    "MarkSeenRequest": {
+      "fields": {
+        "id": 1
+      }
+    },
+    "MarkSeenResponse": {
+      "fields": {
+        "mark_seen": 1
+      }
+    },
+    "MarkSeenResponse.MarkSeen": {
+      "fields": {
+        "id": 1
+      }
+    },
+    "NewItem": {
+      "fields": {
+        "title": 1,
+        "kind": 2,
+        "added_on": 3,
+        "price": 4,
+        "note": 5,
+        "rating": 6,
+        "tags": 7
+      }
+    },
+    "NotFoundRequest": {
+      "fields": {}
+    },
+    "NotFoundResponse": {
+      "fields": {
+        "declared_error": 1
+      }
+    },
+    "NotFoundResponse.DeclaredError": {
+      "fields": {
+        "message": 1
+      }
+    },
+    "RemoveItemRequest": {
+      "fields": {
+        "id": 1,
+        "idempotency_key": 2
+      }
+    },
+    "RemoveItemResponse": {
+      "fields": {
+        "remove_item": 1
+      }
+    },
+    "RemoveItemResponse.RemoveItem": {
+      "fields": {
+        "id": 1
+      }
+    },
+    "RenameItemRequest": {
+      "fields": {
+        "id": 1,
+        "title": 2,
+        "idempotency_key": 3
+      }
+    },
+    "RenameItemResponse": {
+      "fields": {
+        "rename_item": 1
+      }
+    },
+    "RenameItemResponse.RenameItem": {
+      "fields": {
+        "id": 1
+      }
+    },
+    "TitleTakenRequest": {
+      "fields": {}
+    },
+    "TitleTakenResponse": {
+      "fields": {
+        "declared_error": 1
+      }
+    },
+    "TitleTakenResponse.DeclaredError": {
+      "fields": {
+        "message": 1,
+        "item": 2
+      }
+    },
+    "TitleTakenResponse.DeclaredError.Item": {
+      "fields": {
+        "id": 1,
+        "title": 2,
+        "kind": 3,
+        "shelf": 4,
+        "added_on": 5,
+        "price": 6,
+        "note": 7,
+        "rating": 8,
+        "seen": 9,
+        "tags": 10
+      }
+    },
+    "TitleTakenResponse.DeclaredError.Item.Shelf": {
+      "fields": {
+        "id": 1
+      }
+    },
+    "WhoamiRequest": {
+      "fields": {}
+    },
+    "WhoamiResponse": {
+      "fields": {
+        "whoami": 1
+      }
+    },
+    "WhoamiResponse.Whoami": {
+      "fields": {
+        "tenant_id": 1,
+        "user_id": 2,
+        "roles": 3
+      }
+    }
+  },
+  "enums": {
+    "Kind": {
+      "fields": {
+        "KIND_BOOK": 1,
+        "KIND_FILM": 2
+      }
+    }
+  }
+}

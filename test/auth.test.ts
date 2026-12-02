@@ -1,0 +1,150 @@
+// The token check before any body is read, refusals in each protocol's own
+// form, and the body limit.
+import { after, before, describe, test } from 'node:test';
+import assert from 'node:assert/strict';
+import { Code, ConnectError } from '@connectrpc/connect';
+import { decodeId, newWireId } from 'graphql-command-runner';
+import { Kind } from './fixtures/shelf/gen/shelf_pb.js';
+import { raw } from './support/raw.ts';
+import { startService, tenantA, tenantB, WAYS, type TestService } from './support/service.ts';
+
+let service: TestService;
+let member: string;
+before(async () => {
+  service = await startService('auth');
+  member = await service.token();
+});
+after(() => service.close());
+
+async function refusal(call: Promise<unknown>): Promise<ConnectError> {
+  try {
+    await call;
+  } catch (error) {
+    return ConnectError.from(error);
+  }
+  assert.fail('the call was not refused');
+}
+
+const PATH = '/shelf.v1.ShelfService/AddShelf';
+
+describe('without a valid token', () => {
+  for (const way of WAYS) {
+    test(`${way}: refused as unauthenticated, and nothing runs`, async () => {
+      const none = await refusal(service.client(way).addShelf({ name: `Ghost ${way}` }));
+      assert.equal(none.code, Code.Unauthenticated);
+      const forged = await refusal(service.client(way, `${member.slice(0, -4)}AAAA`).addShelf({ name: `Ghost ${way}` }));
+      assert.equal(forged.code, Code.Unauthenticated);
+      const rows = await service.db.connect('postgres').unsafe(`select count(*)::int n from shelf where name like 'Ghost%'`);
+      assert.equal(rows[0]!.n, 0);
+    });
+  }
+
+  test('GET: refused as unauthenticated', async () => {
+    const error = await refusal(service.client('connect-json', undefined, { useHttpGet: true }).item({ id: newWireId() }));
+    assert.equal(error.code, Code.Unauthenticated);
+  });
+
+  test('a token for another audience is refused', async () => {
+    const other = await service.token({ audience: 'https://elsewhere.example.test/mcp' });
+    assert.equal((await refusal(service.client('connect-json', other).whoami({}))).code, Code.Unauthenticated);
+  });
+
+  test('the Connect form: 401 with a Bearer challenge, the same whether the method exists or not', async () => {
+    for (const path of [PATH, '/shelf.v1.ShelfService/NoSuchMethod', '/elsewhere']) {
+      for (const method of ['POST', 'GET', 'PUT']) {
+        const answer = await raw(service.port, `${method} ${path} HTTP/1.1\nHost: x\nContent-Type: text/plain\nContent-Length: 0`);
+        assert.equal(answer.status, 401, `${method} ${path}`);
+        assert.equal(answer.headers['www-authenticate'], 'Bearer');
+        assert.equal(JSON.parse(answer.body).code, 'unauthenticated');
+        assert.equal(answer.closed, true);
+      }
+    }
+  });
+
+  test('the gRPC-Web form: a trailers-only answer with status 16', async () => {
+    const answer = await raw(service.port, `POST ${PATH} HTTP/1.1\nHost: x\nContent-Type: application/grpc-web+proto\nContent-Length: 5`, Buffer.alloc(5));
+    assert.equal(answer.status, 200);
+    assert.equal(answer.headers['grpc-status'], '16');
+    assert.equal(answer.closed, true);
+  });
+
+  test('refused from the headers: no body is waited for, and the connection closes', async () => {
+    const started = Date.now();
+    // A stated length of 50 MB, and none of it sent.
+    const answer = await raw(service.port, `POST ${PATH} HTTP/1.1\nHost: x\nContent-Type: application/json\nContent-Length: 50000000`, '', 3000);
+    assert.equal(answer.status, 401);
+    assert.equal(answer.closed, true);
+    assert.ok(Date.now() - started < 1500, `answered after ${Date.now() - started} ms`);
+  });
+
+  test('Expect: 100-continue gets the refusal and no 100', async () => {
+    const answer = await raw(service.port, `POST ${PATH} HTTP/1.1\nHost: x\nContent-Type: application/json\nContent-Length: 20\nExpect: 100-continue`);
+    assert.doesNotMatch(answer.text, /100 Continue/);
+    assert.equal(answer.status, 401);
+  });
+
+  test('an unknown method with a valid token is not found', async () => {
+    const answer = await raw(service.port, `POST /shelf.v1.ShelfService/NoSuchMethod HTTP/1.1\nHost: x\nAuthorization: Bearer ${member}\nContent-Type: application/json\nContent-Length: 2`, '{}');
+    assert.equal(answer.status, 404);
+  });
+});
+
+describe('the tenant', () => {
+  test('a Tenant-Id the token does not list is not allowed', async () => {
+    const error = await refusal(service.client('connect-json', member, { headers: { 'tenant-id': tenantB } }).whoami({}));
+    assert.equal(error.code, Code.PermissionDenied);
+  });
+
+  test('a Tenant-Id the token lists picks the tenant', async () => {
+    const both = await service.token({ tenants: { [tenantA]: ['MEMBER'], [tenantB]: ['MEMBER'] } });
+    const who = await service.client('connect-json', both, { headers: { 'tenant-id': tenantB } }).whoami({});
+    assert.equal(who.tenantId, decodeId(tenantB));
+  });
+
+  test('a token that fails to check is an internal error, not unauthenticated', async () => {
+    const broken = await service.serve({
+      authenticate: async () => {
+        throw new Error('issuer down');
+      },
+    });
+    try {
+      const answer = await raw(broken.port, `POST ${PATH} HTTP/1.1\nHost: x\nAuthorization: Bearer x\nContent-Type: application/json\nContent-Length: 2`, '{}');
+      assert.equal(answer.status, 500);
+      assert.deepEqual(JSON.parse(answer.body), { code: 'internal', message: 'Unexpected error.' });
+    } finally {
+      await broken.close();
+    }
+  });
+});
+
+describe('the body limit', () => {
+  let small: Awaited<ReturnType<TestService['serve']>>;
+  before(async () => {
+    small = await service.serve({ maxRequestBodySize: 1000 });
+  });
+  after(() => small.close());
+
+  test('a stated length over the limit is refused before the body, and the connection closes', async () => {
+    const answer = await raw(small.port, `POST ${PATH} HTTP/1.1\nHost: x\nAuthorization: Bearer ${member}\nContent-Type: application/json\nContent-Length: 1001`);
+    assert.equal(answer.status, 429);
+    assert.equal(JSON.parse(answer.body).code, 'resource_exhausted');
+    assert.equal(answer.closed, true);
+  });
+
+  test('a body with no stated length is counted as it arrives', async () => {
+    const chunk = `{"name":"${'x'.repeat(2000)}"}`;
+    const body = `${chunk.length.toString(16)}\r\n${chunk}\r\n0\r\n\r\n`;
+    const answer = await raw(small.port, `POST ${PATH} HTTP/1.1\nHost: x\nAuthorization: Bearer ${member}\nContent-Type: application/json\nTransfer-Encoding: chunked`, body);
+    assert.equal(answer.status, 429);
+    assert.equal(JSON.parse(answer.body).code, 'resource_exhausted');
+  });
+
+  test('a message within the limit is served', async () => {
+    const { createClient } = await import('@connectrpc/connect');
+    const { ShelfService } = await import('./fixtures/shelf/gen/shelf_pb.js');
+    const { transportFor } = await import('./support/service.ts');
+    const client = createClient(ShelfService, transportFor(small.base, 'connect-json', { authorization: `Bearer ${member}` }));
+    const item = await client.addItem({ item: { title: 'Small', kind: Kind.BOOK, addedOn: '2026-01-01' } });
+    assert.equal(item.item?.title, 'Small');
+  });
+});

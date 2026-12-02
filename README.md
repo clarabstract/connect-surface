@@ -1,0 +1,294 @@
+# connect-surface
+
+![AI-DECLARATION: auto](https://img.shields.io/badge/䷼%20AI--DECLARATION-auto-ede9fe?labelColor=ede9fe)
+
+> **Status: vibecoded, not reviewed.** Written by Claude, an AI coding agent,
+> in one unattended session from a brief; no human has read the code. It has
+> tests through real Connect clients (Connect JSON and binary, gRPC-Web, GET)
+> and raw sockets, against a real command runner on PostgreSQL 18, but treat
+> it as unaudited: this is where the token check is enforced for Connect.
+> Details in [AI-DECLARATION.md](AI-DECLARATION.md).
+
+The Connect endpoint of a service: each query and mutation of its GraphQL
+schema is one [Connect](https://connectrpc.com) RPC method, served with
+`@connectrpc/connect-node`. A call converts its request message to the
+operation's variables, runs the operation's generated response document
+through [graphql-command-runner](../graphql-command-runner)'s `execute`, and
+converts the result back; nothing calls a resolver. The token check comes
+from [jwt-tenant-auth](../jwt-tenant-auth) and runs before connect-node sees
+the request.
+
+The package has two halves:
+
+- **The surface** (`connect-surface`): what the running service imports. It
+  needs `@connectrpc/connect`, `@connectrpc/connect-node` and
+  `@bufbuild/protobuf`, and nothing that writes contracts.
+- **The contract generator** (`connect-surface/generate` and the
+  `connect-surface-contract` command): a build-time tool. It uses
+  [WunderGraph's protographic](https://github.com/wundergraph/cosmo/tree/main/protographic)
+  0.25.0, an optional peer dependency that pulls in React 19 and about 60 MB.
+  Install it as a dev dependency so it stays out of the service's image.
+
+## Not served yet
+
+- **Native gRPC.** gRPC needs HTTP/2, and this step serves HTTP/1.1 only. The
+  handler has gRPC switched on, so the same handler can be mounted on an
+  HTTP/2 listener later, but the refusal it writes before connect-node runs
+  (`src/refusal.ts`) is HTTP/1.1's: it sends `Connection: close` and destroys
+  the socket. Over HTTP/2 that function must end the stream instead. Nothing
+  else should need to change.
+- Streaming methods (every operation is unary), and browser preflight (CORS).
+
+## Writing the contract (the service author's workflow)
+
+Run it whenever the schema changes, and commit all three outputs: the
+`.proto`, its lock file, and the generated code.
+
+```
+npm install --save-dev connect-surface @wundergraph/protographic@0.25.0 @bufbuild/buf@1.75.0 @bufbuild/protoc-gen-es@2.17.0
+
+npx connect-surface-contract --schema spec/framework.graphql --schema spec/schema.graphql \
+  --package media_wishlist.v1 --service MediaWishlistService \
+  --out proto/media_wishlist.proto
+npx buf generate
+```
+
+- `connect-surface-contract` writes `proto/media_wishlist.proto` and, next to
+  it, `proto/media_wishlist.proto.lock.json` (`--lock <file>` puts it
+  elsewhere). It reads the lock if it exists. **Never delete or hand-edit the
+  lock**: it is what keeps every field and enum value at its number.
+- It reads the schema exactly as the command runner does (it adds the
+  `idempotencyKey` argument to mutations, for example), with no database.
+- `buf generate` turns the `.proto` into code. A `buf.yaml` and a
+  `buf.gen.yaml` like these (the ones in `test/fixtures/shelf/`):
+
+  ```yaml
+  # buf.yaml
+  version: v2
+  modules:
+    - path: proto
+  ```
+
+  ```yaml
+  # buf.gen.yaml
+  version: v2
+  inputs:
+    - directory: proto
+  plugins:
+    - local: protoc-gen-es
+      out: gen
+      opt: target=js+dts
+  ```
+
+  `target=js+dts` because the generated TypeScript (`target=ts`) uses `enum`,
+  which Node's type stripping doesn't run.
+- A rebuild from an unchanged schema leaves the `.proto` and the lock
+  byte-identical.
+
+From code: `import { describeService, generateContract } from 'connect-surface/generate'`.
+`generateContract({ schema, operations, packageName, serviceName, lock? })`
+returns `{ proto, lock }` as text; `schema` and `operations` can come from
+`describeService(typeDefs)` or from a command runner.
+
+### What the contract looks like
+
+protographic does the type mapping and numbers message fields through its
+lock. The generator fixes what it gets wrong or leaves out (see
+`C:\agents\solutions\framework-runtime\SPIKES.md`, "The generator"):
+
+- **One method per operation**, named after it with a capital first letter
+  (`addItem` is `AddItem`), taking `<Method>Request` and returning
+  `<Method>Response`. Queries are marked `NO_SIDE_EFFECTS`, which is what
+  lets them be called with GET.
+- **The response message is the operation's result itself**: for an
+  object result its fields are the response's fields (`AddItemResponse { Item
+  item = 1; }`, not wrapped in an `add_item` field). A list or scalar result
+  can't be a message, so it is the one field named after the operation
+  (`ItemsResponse { repeated Items items = 1; }`).
+- **A link** (an entity inside another entity) is a message holding the
+  linked entity's `id`.
+- **Declared errors aren't in the response.** Each error type (and the
+  framework's `NotFound`) is a message of its own, named after the type, sent
+  as a Connect error detail (below).
+- **Presence:** a nullable `String`, `Int`, `Float`, `Boolean` or `ID` is a
+  `google.protobuf` wrapper (protographic's own mapping); a nullable `Date`,
+  `DateTime`, `Decimal` or `Cursor` becomes a `StringValue` too; a nullable
+  list becomes a message of its own holding the list in `items`
+  (`TagsList tags = 10`), so null stays apart from empty; a nullable enum is
+  unset at `<ENUM>_UNSPECIFIED = 0`; a nullable object is an unset message.
+- **Enum values** are named `<ENUM>_<VALUE>` and numbered from the lock (protographic
+  numbers them by position, which renumbers them when one is inserted). A new
+  value gets a number never used in its enum.
+- **`reserved`**: a removed field's or enum value's number and name are
+  written as `reserved` in the contract itself. A field added again gets a
+  new number; its old one stays reserved.
+- **Names:** every field's Connect JSON name must be its GraphQL name.
+  protographic snake-cases names, and protoc camel-cases them back; for a
+  camelCase name that's the same name. For one that isn't (`URLValue`,
+  `my_field`) the generator refuses, naming the field.
+- Comments are the schema's descriptions, one line each.
+
+It also refuses an argument that is a list of lists. Every refusal is a
+`ContractError` listing every problem.
+
+## Mount interface
+
+```ts
+import { createConnectSurface } from 'connect-surface';
+import { MediaWishlistService } from './gen/media_wishlist_pb.js';   // from buf generate
+
+const connect = createConnectSurface({
+  runner,                                  // from createCommandRunner
+  authenticate: tokenCheck.authenticate,   // from createTokenCheck
+  service: MediaWishlistService,           // the generated service descriptor
+  maxRequestBodySize: 1024 * 1024,         // the default
+  logger,                                  // { error, warn }; console by default
+});
+
+// In the host's router:
+if (path.startsWith(connect.pathPrefix)) return connect.handle(req, res);   // '/media_wishlist.v1.MediaWishlistService/'
+// And on the server, so that Node doesn't answer `Expect: 100-continue` itself:
+server.on('checkContinue', route);
+```
+
+```ts
+function createConnectSurface(options: ConnectSurfaceOptions): ConnectSurface;
+
+interface ConnectSurfaceOptions {
+  runner: Pick<CommandRunner, 'operations' | 'execute'>;
+  authenticate: TokenCheck['authenticate'];
+  service: DescService;
+  maxRequestBodySize?: number;
+  logger?: Logger;
+}
+
+interface ConnectSurface {
+  readonly pathPrefix: string;   // `/${service.typeName}/`
+  handle(req: IncomingMessage, res: ServerResponse): void | Promise<void>;
+}
+```
+
+`createConnectSurface` throws a `TypeError` naming every problem, including a
+contract that no longer matches the schema: an operation with no method, a
+method with no operation, a query not marked free of side effects (or a
+mutation that is), or a request message missing one of the operation's
+arguments. Write the contract again when it says so.
+
+Exports: `createConnectSurface`, `DEFAULT_MAX_REQUEST_BODY_SIZE`
+(`1048576`), `NOT_FOUND_MESSAGE`, and the types `ConnectSurfaceOptions`,
+`ConnectSurface` and `Runner`. From `connect-surface/generate`:
+`generateContract`, `describeService`, `ContractError`, `protocJsonName` and
+their types.
+
+## Calls
+
+Every method can be called over the **Connect protocol** (JSON or binary,
+`POST`), over **gRPC-Web**, and, for a query, with a **Connect GET**
+(`?connect=v1&encoding=json&message=…`). A mutation called with GET gets 405
+from connect-node. A GET's answer carries `Cache-Control: private`, so only the
+caller's own cache may keep it.
+
+- Request fields are the operation's arguments under their GraphQL names;
+  mutations not declared idempotent also take `idempotencyKey`, which the
+  runner adds and handles. A required enum left at 0 counts as not given, and
+  the runner refuses it as bad input.
+- JSON answers use the schema's field names and write zero values out
+  (`"seen": false`, `"tags": {"items": []}`); a null field is absent, which is
+  how protobuf JSON says null. Enum values travel as `KIND_BOOK`, not `BOOK`.
+
+| Outcome (runner) | Connect code | HTTP (Connect protocol) | Body |
+| --- | --- | --- | --- |
+| A declared error | `failed_precondition` | 400 | its `message`, and a detail of the error's type (`shelf.v1.TitleTaken`) holding its fields |
+| `NotFound` in a payload, or a query for one record that found none | `not_found` | 404 | its `message` (`Nothing in this tenant has that ID.` for the query), and a `NotFound` detail |
+| Bad input (malformed values, a handler's `badInput`) | `invalid_argument` | 400 | the runner's message |
+| A role or scope not allowed | `permission_denied` | 403 | the runner's message |
+| An unexpected failure | `internal` | 500 | `Unexpected error.`; the cause is logged |
+| A contract that doesn't fit what the runner returned | `internal` | 500 | `Unexpected error.`; logged as "the Connect contract is out of date" |
+
+A caller branches on the detail's type (`findDetails(TitleTakenSchema)` in
+connect-es), whose message name is the GraphQL type name. The detail's full
+name carries the package (`shelf.v1.TitleTaken`), which protobuf can't leave out.
+
+## Refusals before the body
+
+The token check runs in `handle`, before connect-node is given the request,
+for every path, method and content type. Each refusal below is answered from
+the headers alone, with `Connection: close`, and the socket is destroyed once
+the answer is written, so none of the body is read or waited for.
+
+| Request | Code | Connect / GET / anything else | gRPC-Web |
+| --- | --- | --- | --- |
+| No valid token (missing, forged, expired, another audience, no user) | `unauthenticated` | 401 JSON, `WWW-Authenticate: Bearer` | 200, `grpc-status: 16` |
+| A `Tenant-Id` the token doesn't list, a token with no tenant | `permission_denied` | 403 JSON | `grpc-status: 7` |
+| Several tenants, none named, no default; a malformed `Tenant-Id` | `invalid_argument` | 400 JSON | `grpc-status: 3` |
+| The token check throws (issuer keys unreachable) | `internal` | 500 JSON, `Unexpected error.` | `grpc-status: 13` |
+| A stated `Content-Length` over the limit (valid token) | `resource_exhausted` | 429 JSON | `grpc-status: 8` |
+
+The form is picked by the request's `Content-Type`: `application/grpc-web*`
+(and `application/grpc*`) get a trailers-only gRPC answer; everything else
+gets the Connect protocol's JSON error. Without a valid token, a method that
+doesn't exist, a wrong HTTP method and a wrong content type all get the same
+401, so a caller without a token can't tell which methods exist. With one, an
+unknown method is 404, and a wrong HTTP method or content type is connect-node's
+405 or 415. A token check that throws is logged as graphql-surface's
+`logAuthenticateFailure` does.
+
+The reason the check isn't in connect-node's `requestGate`: connect-node
+answers 404, 405 and 415 before the gate runs, so a caller without a token
+could tell existing methods from missing ones. The surface writes the
+refusal itself instead, with connect-es's own error encoders.
+
+## Limits
+
+- **Request body:** 1 MiB by default (`maxRequestBodySize`), given to
+  connect-node as `readMaxBytes` (its default is about 4 GiB, and it allocates
+  a buffer of the stated length before reading). A stated length over it is
+  refused from the headers, as above. A body with no stated length is counted
+  as it arrives, and connect-node answers `resource_exhausted` once it crosses
+  the limit; it then reads and discards up to 256 KiB more before closing the
+  connection (its own behaviour, for clients that send the whole body before
+  reading). The limit applies after decompression too.
+- **`Expect: 100-continue`:** the surface sends `100 Continue` itself, and
+  only once the token check and the stated length have passed. This needs the
+  server's `checkContinue` event routed to `handle`.
+- **Pipelining:** requests on one connection are handled in turn with
+  graphql-surface's `takeRequestInTurn`, so nothing pipelined behind a
+  refusal runs.
+- **How long a body may take** is the host's `requestTimeout`.
+
+## Tests
+
+```
+npm install
+npm test               # checks the sibling copies, builds, type-checks, runs every test
+npm run contract:fixture   # writes the fixture's contract and code again, after a fixture schema change
+```
+
+The tests start one embedded PostgreSQL 18 cluster per run (copied from the
+sibling surfaces' `test/support/cluster.ts`), give each file its own database
+with a small shelf service (`test/fixtures/shelf`), and run jwt-tenant-auth's
+real token check against its local issuer. Calls go through connect-es's own
+clients (`createConnectTransport` with JSON, binary and GET, and
+`createGrpcWebTransport`, all over HTTP/1.1); refusals and the body limit are
+also checked over raw sockets. The contract tests check the committed fixture
+contract is what the generator writes, rebuild it byte for byte, change the
+schema (a field removed, added and added back; an enum value inserted and
+one removed) and run `buf build` on each result. They need Node 24 or later
+for `--test-global-setup`.
+
+The siblings are installed as copies (`install-links=true`), so every package
+shares one copy of `graphql`. After rebuilding a sibling, run
+`npm run refresh-siblings`; `npm test` refuses to run against stale copies.
+
+`src/generate/describe-service.ts` imports three of graphql-command-runner's
+built modules by path, past its exports, because the runner offers no way to
+get its schema and response documents without a database. It is a stopgap
+until the runner exports that.
+
+## Design notes
+
+The plan is `C:\agents\solutions\framework-runtime\spec\solution-spec.yaml`,
+component `connect-surface`. Spike results it builds on:
+`C:\agents\solutions\framework-runtime\SPIKES.md` ("The generator", "Connect
+itself", "Reject before parsing", "The limits") and
+`C:\agents\packages\runtime-spikes\http2-refusal\README.md` (question 4).
