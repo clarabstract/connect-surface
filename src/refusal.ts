@@ -2,7 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { ConnectError } from '@connectrpc/connect';
 import { codeToHttpStatus, errorToJsonBytes } from '@connectrpc/connect/protocol-connect';
 import { setTrailerStatus } from '@connectrpc/connect/protocol-grpc';
-import { answerAndClose } from 'node-http-refusal';
+import { answerAndClose, type Refusal } from 'node-http-refusal';
 
 // The one place that answers a request connect-node never sees: a refusal
 // from the request's headers alone, before any of its body is read. Nothing
@@ -14,17 +14,22 @@ import { answerAndClose } from 'node-http-refusal';
 
 const GRPC = /^application\/grpc(?:-web(?:-text)?)?(?:[+;]|$)/i;
 
-/** Answers `error` in the form the request's protocol reads errors in, then ends the connection (HTTP/1.1) or the stream (HTTP/2). */
-export function refuse(req: IncomingMessage, res: ServerResponse, error: ConnectError): void {
+/** `error` as an answer in the form the request's protocol reads errors in. */
+export function refusalFor(req: IncomingMessage, error: ConnectError): Refusal {
   const headers: Record<string, string> = {};
   error.metadata.forEach((value, name) => (headers[name] = value));
   const contentType = req.headers['content-type'] ?? '';
   if (GRPC.test(contentType)) {
     // gRPC and gRPC-Web: a trailers-only answer, its status in the headers.
     setTrailerStatus(new Headers(), error).forEach((value, name) => (headers[name] = value));
-    answerAndClose(req, res, 200, { ...headers, 'content-type': contentType.split(';')[0]! });
-    return;
+    return { status: 200, headers: { ...headers, 'content-type': contentType.split(';')[0]! } };
   }
   // The Connect protocol, a GET included, and anything that isn't a protocol at all.
-  answerAndClose(req, res, codeToHttpStatus(error.code), { ...headers, 'content-type': 'application/json' }, errorToJsonBytes(error, undefined));
+  return { status: codeToHttpStatus(error.code), headers: { ...headers, 'content-type': 'application/json' }, body: errorToJsonBytes(error, undefined) };
+}
+
+/** Answers `error` that way, then ends the connection (HTTP/1.1) or the stream (HTTP/2). */
+export function refuse(req: IncomingMessage, res: ServerResponse, error: ConnectError): void {
+  const { status, headers, body } = refusalFor(req, error);
+  answerAndClose(req, res, status, headers, body);
 }

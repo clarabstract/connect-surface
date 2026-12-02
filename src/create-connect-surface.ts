@@ -20,9 +20,9 @@ import {
   type Outcome,
 } from 'graphql-command-runner';
 import { callerOrRefusal, type Authenticate } from 'jwt-tenant-auth';
-import { headersOf, readMaxRequestBodySize, requestPath, sendContinueIfAsked, takeRequestInTurn } from 'node-http-refusal';
+import { DEFAULT_MAX_REQUEST_BODY_SIZE, admitRequest, headersOf, isBodySizeLimit, requestPath } from 'node-http-refusal';
 import { ContractMismatch, fieldByName, messageFrom, variablesFrom } from './messages.ts';
-import { refuse } from './refusal.ts';
+import { refusalFor, refuse } from './refusal.ts';
 
 
 /** What the surface uses of the command runner. */
@@ -72,7 +72,8 @@ export function createConnectSurface(options: ConnectSurfaceOptions): ConnectSur
   if (typeof options?.authenticate !== 'function') problems.push('authenticate must be a function');
   const service = options?.service;
   if (service?.kind !== 'service') problems.push('service must be a service descriptor from the generated code');
-  const limit = readMaxRequestBodySize(options?.maxRequestBodySize, problems);
+  const limit = options?.maxRequestBodySize ?? DEFAULT_MAX_REQUEST_BODY_SIZE;
+  if (!isBodySizeLimit(limit)) problems.push('maxRequestBodySize must be a whole number of bytes, at least 1');
   const bound = problems.length ? [] : bindMethods(runner, service, problems);
   if (problems.length) throw new TypeError(`The Connect surface can't start:\n${problems.map((p) => `- ${p}`).join('\n')}`);
 
@@ -141,36 +142,40 @@ export function createConnectSurface(options: ConnectSurfaceOptions): ConnectSur
   });
 
   async function serve(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    const result = await callerOrRefusal(() => authenticate(headersOf(req)), logger, { method: req.method, path: requestPath(req.url) });
-    if (!result.ok) {
-      if (result.outcome === 'internal') refuse(req, res, new ConnectError(MASKED_MESSAGE, Code.Internal));
-      else {
+    let caller!: Caller;
+    // The token check, then a stated length over the limit, then 100 Continue if asked for. The body is left for
+    // connect-node to read.
+    const admitted = await admitRequest(req, res, {
+      body: 'leave',
+      async check() {
+        const result = await callerOrRefusal(() => authenticate(headersOf(req)), logger, { method: req.method, path: requestPath(req.url) });
+        if (result.ok) {
+          caller = result.caller;
+          return undefined;
+        }
+        if (result.outcome === 'internal') return refusalFor(req, new ConnectError(MASKED_MESSAGE, Code.Internal));
         const code = REFUSAL_CODES[result.outcome];
-        refuse(req, res, new ConnectError(result.message, code, code === Code.Unauthenticated ? { 'www-authenticate': 'Bearer' } : undefined));
-      }
-      return;
-    }
+        return refusalFor(req, new ConnectError(result.message, code, code === Code.Unauthenticated ? { 'www-authenticate': 'Bearer' } : undefined));
+      },
+      maxBodySize: limit,
+      tooLarge: () => refusalFor(req, new ConnectError(`The request body must not exceed ${limit} bytes.`, Code.ResourceExhausted)),
+    });
+    if (!admitted) return;
     const length = req.headers['content-length'];
-    if (length !== undefined && Number(length) > limit) {
-      refuse(req, res, new ConnectError(`The request body must not exceed ${limit} bytes.`, Code.ResourceExhausted));
-      return;
-    }
-    // Every check the headers allow has passed: a caller that asked before sending its body may send it now.
-    sendContinueIfAsked(req, res);
     // A body of no stated length can pass the limit as it arrives. connect-node
     // then answers resource_exhausted but reads on, up to 256 KiB more, to keep
     // the connection; with keep-alive off it doesn't, and Node closes the
     // connection once the answer is written, as after every other refusal.
     // Such a call that succeeds loses keep-alive too.
     if (length === undefined) res.shouldKeepAlive = false;
-    callers.set(req, result.caller);
+    callers.set(req, caller);
     handler(req, res);
   }
 
   return {
     pathPrefix: `/${service.typeName}/`,
     handle(req, res) {
-      return takeRequestInTurn(req, res, () => serve(req, res));
+      return serve(req, res);
     },
   };
 }

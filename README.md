@@ -305,8 +305,8 @@ refusal itself instead, with connect-es's own error encoders.
   only once the token check and the stated length have passed. This needs the
   server's `checkContinue` event routed to `handle`.
 - **Pipelining:** requests on one connection are handled in turn with
-  node-http-refusal's `takeRequestInTurn`, so nothing pipelined behind a
-  refusal runs.
+  node-http-refusal's `admitRequest` (which also puts the token check before
+  any `100 Continue`), so nothing pipelined behind a refusal runs.
 - **How long a body may take** is the host's `requestTimeout`.
 
 ## Tests
