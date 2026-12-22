@@ -138,6 +138,7 @@ describe('the tenant', () => {
       assert.equal(error.code, Code.InvalidArgument, way);
       // Only the message: never the token's list of tenants.
       assert.doesNotMatch(JSON.stringify({ message: error.rawMessage, metadata: [...error.metadata] }), new RegExp(`${tenantA}|${tenantB}`, 'i'));
+      assert.equal(error.details.length, 0);
     }
     const rows = await service.db.connect('postgres').unsafe(`select count(*)::int n from shelf where name like 'Unnamed%'`);
     assert.equal(rows[0]!.n, 0);
@@ -145,6 +146,7 @@ describe('the tenant', () => {
     const answer = await raw(service.port, `POST ${PATH} HTTP/1.1\nHost: x\nAuthorization: Bearer ${several}\nContent-Type: application/json\nContent-Length: 1000`, '', 3000);
     assert.equal(answer.status, 400);
     assert.equal(JSON.parse(answer.body).code, 'invalid_argument');
+    assert.doesNotMatch(answer.text, new RegExp(`${tenantA}|${tenantB}`, 'i'));
     assert.equal(answer.closed, true);
     // Naming one of them runs the call there.
     const who = await service.client('connect-json', several, { headers: { 'tenant-id': tenantB } }).whoami({});

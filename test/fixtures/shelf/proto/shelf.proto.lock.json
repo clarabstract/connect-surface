@@ -182,6 +182,21 @@
         "tags": 7
       }
     },
+    "NoCallerRequest": {
+      "fields": {}
+    },
+    "NoCallerResponse": {
+      "fields": {
+        "no_caller": 1
+      }
+    },
+    "NoCallerResponse.NoCaller": {
+      "fields": {
+        "tenant_id": 1,
+        "user_id": 2,
+        "roles": 3
+      }
+    },
     "NoTagsRequest": {
       "fields": {}
     },
@@ -337,6 +352,13 @@
     "MarkSeenResponse": {
       "fields": {
         "id": 1
+      }
+    },
+    "NoCallerResponse": {
+      "fields": {
+        "tenant_id": 1,
+        "user_id": 2,
+        "roles": 3
       }
     },
     "NoTagsResponse": {

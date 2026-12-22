@@ -31,6 +31,11 @@ service ShelfService {
   // Marks an item seen. Repeating it changes nothing further.
   rpc MarkSeen(MarkSeenRequest) returns (MarkSeenResponse) {}
 
+  // An object that may be null, and is: a success carrying null, never not found.
+  rpc NoCaller(NoCallerRequest) returns (NoCallerResponse) {
+    option idempotency_level = NO_SIDE_EFFECTS;
+  }
+
   // A list that may be null, and is: a success carrying null, never not found.
   rpc NoTags(NoTagsRequest) returns (NoTagsResponse) {
     option idempotency_level = NO_SIDE_EFFECTS;
@@ -123,6 +128,9 @@ message ItemsResponse {
 
 message MarkSeenRequest {
   string id = 1;
+}
+
+message NoCallerRequest {
 }
 
 message NoTagsRequest {
@@ -223,6 +231,12 @@ message ItemResponse {
 
 message MarkSeenResponse {
   google.protobuf.StringValue id = 1;
+}
+
+message NoCallerResponse {
+  string tenant_id = 1;
+  string user_id = 2;
+  string roles = 3;
 }
 
 message RemoveItemResponse {

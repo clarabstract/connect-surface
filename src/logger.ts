@@ -43,9 +43,12 @@ const FRAME = /^\s*at (?:.*\()?((?:file:\/\/|node:|[A-Za-z]:[\\/]|\/)[^()\s]*?:\
 export function errorDetails(error: unknown, ownMessage = false): Record<string, unknown> {
   if (!(error instanceof Error)) return { type: typeof error };
   const type = Object.getPrototypeOf(error)?.constructor?.name;
+  // The stack starts with the error's name and message, which may run over several lines: skip them all.
+  const header = String(error.message ?? '').split('\n').length;
   const stack = String(error.stack ?? '')
     .split('\n')
-    .map((line) => FRAME.exec(line)?.[1])
+    .slice(header)
+    .map((line) => FRAME.exec(line)?.[1]?.replace(/[?#][^:]*(?=:\d+:\d+$)/, ''))
     .filter((frame): frame is string => frame !== undefined)
     .slice(0, 50);
   return { type: typeof type === 'string' && /^[A-Za-z_$][\w$]{0,99}$/.test(type) ? type : 'Error', ...(ownMessage ? { message: error.message } : {}), stack };

@@ -23,7 +23,7 @@ async function main(): Promise<number> {
   const { values } = parseArgs({
     options: {
       name: { type: 'string' },
-      schema: { type: 'string' },
+      schema: { type: 'string', multiple: true },
       'entity-spec': { type: 'string', multiple: true },
       package: { type: 'string' },
       service: { type: 'string' },
@@ -31,14 +31,18 @@ async function main(): Promise<number> {
       lock: { type: 'string' },
     },
   });
-  if (!values.name || !values.schema || !values.package || !values.service || !values.out) {
+  if (values.schema && values.schema.length > 1) {
+    console.error('--schema takes one file: the service\'s schema, without the framework\'s declarations, which the runner adds');
+    return 2;
+  }
+  if (!values.name || !values.schema?.length || !values.package || !values.service || !values.out) {
     console.error(USAGE);
     return 2;
   }
   const lockPath = values.lock ?? `${values.out}.lock.json`;
   const description = describeService({
     name: values.name,
-    schema: readFileSync(values.schema, 'utf8'),
+    schema: readFileSync(values.schema[0]!, 'utf8'),
     entitySpecs: (values['entity-spec'] ?? []).map((file) => readFileSync(file, 'utf8')),
   });
   const contract = generateContract({

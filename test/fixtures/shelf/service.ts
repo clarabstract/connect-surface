@@ -123,6 +123,9 @@ export const handlers: Record<string, Handler> = {
   noTags() {
     return null;
   },
+  noCaller() {
+    return null;
+  },
   async addShelf({ tx, args }) {
     const [row] = await tx`insert into shelf (id, name) values (${newId()}, ${args.name}) returning id, name`;
     return row;

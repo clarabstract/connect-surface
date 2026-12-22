@@ -113,6 +113,9 @@ export function createConnectSurface(options: ConnectSurfaceOptions): ConnectSur
         // The response message is the result itself; a payload's empty `errors` list isn't in it.
         const { errors, ...rest } = value as Record<string, unknown>;
         init = messageFrom(Array.isArray(errors) && !fieldByName(output, 'errors') ? rest : (value as Record<string, unknown>), output);
+      } else if (value === null && !fieldByName(output, operation.name)) {
+        // A null object result (a value type or payload that may be null): its message has its fields, all unset.
+        init = {};
       } else {
         init = messageFrom({ [operation.name]: value }, output);
       }

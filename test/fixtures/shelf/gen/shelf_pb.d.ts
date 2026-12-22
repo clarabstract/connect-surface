@@ -353,6 +353,18 @@ export declare type MarkSeenRequest = Message<"shelf.v1.MarkSeenRequest"> & {
 export declare const MarkSeenRequestSchema: GenMessage<MarkSeenRequest>;
 
 /**
+ * @generated from message shelf.v1.NoCallerRequest
+ */
+export declare type NoCallerRequest = Message<"shelf.v1.NoCallerRequest"> & {
+};
+
+/**
+ * Describes the message shelf.v1.NoCallerRequest.
+ * Use `create(NoCallerRequestSchema)` to create a new message.
+ */
+export declare const NoCallerRequestSchema: GenMessage<NoCallerRequest>;
+
+/**
  * @generated from message shelf.v1.NoTagsRequest
  */
 export declare type NoTagsRequest = Message<"shelf.v1.NoTagsRequest"> & {
@@ -812,6 +824,32 @@ export declare type MarkSeenResponse = Message<"shelf.v1.MarkSeenResponse"> & {
 export declare const MarkSeenResponseSchema: GenMessage<MarkSeenResponse>;
 
 /**
+ * @generated from message shelf.v1.NoCallerResponse
+ */
+export declare type NoCallerResponse = Message<"shelf.v1.NoCallerResponse"> & {
+  /**
+   * @generated from field: string tenant_id = 1;
+   */
+  tenantId: string;
+
+  /**
+   * @generated from field: string user_id = 2;
+   */
+  userId: string;
+
+  /**
+   * @generated from field: string roles = 3;
+   */
+  roles: string;
+};
+
+/**
+ * Describes the message shelf.v1.NoCallerResponse.
+ * Use `create(NoCallerResponseSchema)` to create a new message.
+ */
+export declare const NoCallerResponseSchema: GenMessage<NoCallerResponse>;
+
+/**
  * @generated from message shelf.v1.RemoveItemResponse
  */
 export declare type RemoveItemResponse = Message<"shelf.v1.RemoveItemResponse"> & {
@@ -1103,6 +1141,16 @@ export declare const ShelfService: GenService<{
     methodKind: "unary";
     input: typeof MarkSeenRequestSchema;
     output: typeof MarkSeenResponseSchema;
+  },
+  /**
+   * An object that may be null, and is: a success carrying null, never not found.
+   *
+   * @generated from rpc shelf.v1.ShelfService.NoCaller
+   */
+  noCaller: {
+    methodKind: "unary";
+    input: typeof NoCallerRequestSchema;
+    output: typeof NoCallerResponseSchema;
   },
   /**
    * A list that may be null, and is: a success carrying null, never not found.

@@ -63,13 +63,16 @@ for (const way of WAYS) {
 
     test('a declared error is its Connect code, with its type and fields as a detail', async () => {
       const client = service.client(way, member);
-      await client.addItem(newItem(`Taken ${way}`));
+      const shelf = await client.addShelf({ name: `Taken shelf ${way}` });
+      await client.addItem({ ...newItem(`Taken ${way}`), shelfId: shelf.id });
       const error = await refusal(client.addItem(newItem(`Taken ${way}`)));
       assert.equal(error.code, Code.FailedPrecondition);
       assert.equal(error.rawMessage, 'An item with that title exists.');
       const [detail] = error.findDetails(TitleTakenSchema);
       assert.equal(detail?.message, 'An item with that title exists.');
       assert.equal(detail?.item?.title, `Taken ${way}`);
+      // A link inside the error's fields is a message holding the ID, as in a result.
+      assert.equal(detail?.item?.shelf?.id, shelf.id);
       const missing = await refusal(client.removeItem({ id: '0'.repeat(26) }));
       assert.equal(missing.code, Code.NotFound);
       assert.equal(missing.findDetails(NotFoundSchema)[0]?.message, 'No item has that ID.');
@@ -78,6 +81,9 @@ for (const way of WAYS) {
     test('a null result that is not an entity is a success, its presence holder left unset', async () => {
       const answer = await service.client(way, member).noTags({});
       assert.equal(answer.noTags, undefined, 'null, not an empty list');
+      const none = await service.client(way, member).noCaller({});
+      assert.equal(none.tenantId, '');
+      assert.equal(none.userId, '');
     });
 
     test('a query for an ID that matches nothing is not found', async () => {
@@ -139,6 +145,7 @@ describe('outcomes', () => {
     // The runner logs it, by the operation and never the message; the surface has nothing of its own to log.
     assert.ok(service.failures.some((f) => f.operation === 'addItemThenThrow'));
     assert.doesNotMatch(JSON.stringify(service.failures), /secret internal detail/);
+    assert.ok(!service.logs.some((l) => JSON.stringify(l).includes('secret internal detail')));
   });
 
   test('a list argument keeps null apart from empty', async () => {
