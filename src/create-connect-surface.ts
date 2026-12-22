@@ -155,6 +155,12 @@ export function createConnectSurface(options: ConnectSurfaceOptions): ConnectSur
       async check() {
         const result = await callerOrRefusal(() => authenticate(headersOf(req)), logger, { method: req.method, path: requestPath(req.url) });
         if (result.ok) {
+          // Node undoes only chunked: a body sent as `gzip, chunked` would reach connect-node still compressed, past
+          // the Content-Encoding check. Any transfer coding but chunked alone is refused, as compression is.
+          const transfer = req.headers['transfer-encoding'];
+          if (transfer !== undefined && transfer.trim().toLowerCase() !== 'chunked') {
+            return refusalFor(req, new ConnectError('Only the chunked transfer coding is accepted.', Code.Unimplemented));
+          }
           caller = result.caller;
           return undefined;
         }

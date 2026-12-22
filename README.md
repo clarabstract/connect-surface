@@ -304,7 +304,9 @@ refusal itself instead, with connect-es's own error encoders.
   the one list sets both what a request may use and what an answer may be
   compressed with). A compressed request (`Content-Encoding: gzip` on the
   Connect protocol, `Grpc-Encoding` on gRPC-Web) is refused as
-  `unimplemented`, after the token check, and nothing runs. Nothing is ever
+  `unimplemented`, after the token check, and nothing runs. So is a body sent
+  with any transfer coding but `chunked` alone (`Transfer-Encoding: gzip,
+  chunked`), which Node hands over still compressed. Nothing is ever
   decompressed, so the body limit holds for what a body would decompress to
   as well. Answers are never compressed, whatever `Accept-Encoding` says; a
   host that wants that can put it in front.

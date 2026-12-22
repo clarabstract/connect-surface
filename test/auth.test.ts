@@ -125,6 +125,23 @@ describe('compression', () => {
     assert.equal(rows[0]!.n, 0);
   });
 
+  test('a transfer coding other than chunked is refused, after the token check, and nothing runs', async () => {
+    const { gzipSync } = await import('node:zlib');
+    const gzipped = gzipSync('{"name":"Transfer gzipped"}');
+    const body = `${gzipped.length.toString(16)}\r\n${gzipped.toString('latin1')}\r\n0\r\n\r\n`;
+    // (Node's own parser refuses some codings, such as `chunked, chunked`, with a bare 400 before the surface sees them.)
+    for (const coding of ['gzip, chunked', 'deflate, chunked', 'x-custom, chunked']) {
+      const answer = await raw(service.port, `POST ${PATH} HTTP/1.1\nHost: x\nAuthorization: Bearer ${member}\nContent-Type: application/json\nTransfer-Encoding: ${coding}\nConnection: close`, Buffer.from(body, 'latin1'));
+      assert.equal(JSON.parse(answer.body).code, 'unimplemented', coding);
+      assert.equal(answer.closed, true);
+    }
+    // Without a valid token it is still unauthenticated first.
+    const anonymous = await raw(service.port, `POST ${PATH} HTTP/1.1\nHost: x\nContent-Type: application/json\nTransfer-Encoding: gzip, chunked`, Buffer.from(body, 'latin1'));
+    assert.equal(anonymous.status, 401);
+    const rows = await service.db.connect('postgres').unsafe(`select count(*)::int n from shelf where name = 'Transfer gzipped'`);
+    assert.equal(rows[0]!.n, 0);
+  });
+
   test('an answer is never compressed, whatever the caller accepts', async () => {
     // Well over the library's 1 KiB threshold for compressing an answer.
     const body = JSON.stringify({ name: `Long ${'x'.repeat(4000)}` });
