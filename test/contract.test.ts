@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { createConnectSurface } from '../src/index.ts';
 import { ContractError, describeService, generateContract } from '../src/generate/index.ts';
 import { ShelfService } from './fixtures/shelf/gen/shelf_pb.js';
-import { SCHEMA_FILES } from './fixtures/shelf/service.ts';
+import { ENTITY_SPEC_FILES, SCHEMA_FILE, shelfDefinition } from './fixtures/shelf/service.ts';
 
 const run = promisify(execFile);
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -20,11 +20,13 @@ const PROTO = path.join(here, 'fixtures', 'shelf', 'proto', 'shelf.proto');
 const LOCK = `${PROTO}.lock.json`;
 const OPTIONS = { packageName: 'shelf.v1', serviceName: 'ShelfService' };
 
-const framework = () => readFile(SCHEMA_FILES[0]!, 'utf8');
-const shelfSchema = () => readFile(SCHEMA_FILES[1]!, 'utf8');
+const shelfSchema = () => readFile(SCHEMA_FILE, 'utf8');
 
+/** The contract for a version of the shelf schema. An item field named `edition` gets a property in the item's entity spec. */
 async function contractFor(schema: string, lock?: string) {
-  return generateContract({ ...(await describeService([await framework(), schema])), ...OPTIONS, lock });
+  const definition = shelfDefinition(schema);
+  const entitySpecs = definition.entitySpecs.map((spec) => (/^entity: item$/m.test(spec) && /\bedition: Int\b/.test(schema) ? `${spec}  edition:\n    type: whole-number\n` : spec));
+  return generateContract({ ...describeService({ ...definition, entitySpecs }), ...OPTIONS, lock });
 }
 
 /** `buf build` on a contract, in a folder of its own: it must be a valid .proto. */
@@ -140,7 +142,8 @@ describe('a schema change', () => {
 
 describe('schemas the contract refuses', () => {
   test('a field whose Connect JSON name would differ from its GraphQL name', async () => {
-    const schema = (await shelfSchema()).replace('  seen: Boolean!\n  tags', '  seen: Boolean!\n  URLValue: String\n  tags');
+    // On a value type, which no entity spec has to list.
+    const schema = (await shelfSchema()).replace('  roles: String!\n', '  roles: String!\n  URLValue: String\n');
     await assert.rejects(contractFor(schema), (error: unknown) => error instanceof ContractError && /URLValue would travel over Connect JSON under another name/.test(error.message));
   });
 
@@ -156,7 +159,8 @@ describe('the build-time tool', () => {
     try {
       const out = path.join(dir, 'proto', 'shelf.proto');
       const cli = path.join(here, '..', 'src', 'generate', 'cli.ts');
-      const args = [cli, '--schema', SCHEMA_FILES[0]!, '--schema', SCHEMA_FILES[1]!, '--package', 'shelf.v1', '--service', 'ShelfService', '--out', out];
+      const specs = ENTITY_SPEC_FILES.flatMap((file) => ['--entity-spec', file]);
+      const args = [cli, '--name', 'shelf', '--schema', SCHEMA_FILE, ...specs, '--package', 'shelf.v1', '--service', 'ShelfService', '--out', out];
       await run(process.execPath, args);
       assert.equal(await readFile(out, 'utf8'), await readFile(PROTO, 'utf8'));
       assert.equal(await readFile(`${out}.lock.json`, 'utf8'), await readFile(LOCK, 'utf8'));
@@ -177,7 +181,9 @@ describe('the build-time tool', () => {
 describe('starting the surface', () => {
   test('refuses a contract that does not match the operations', () => {
     const runner = {
-      operations: [{ name: 'item', kind: 'query', responseDocument: 'query item($id: ID!) { item(id: $id) { id } }' }, { name: 'extra', kind: 'mutation', responseDocument: 'mutation extra { extra }' }],
+      service: {
+        operations: [{ name: 'item', kind: 'query', responseDocument: 'query item($id: ID!) { item(id: $id) { id } }' }, { name: 'extra', kind: 'mutation', responseDocument: 'mutation extra { extra }' }],
+      },
       execute: async () => ({}),
     } as never;
     assert.throws(

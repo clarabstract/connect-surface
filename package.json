@@ -1,6 +1,6 @@
 {
   "name": "connect-surface",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "Serves a GraphQL schema's operations as Connect RPC methods, with the token check before any body is read, and writes their protobuf contract at build time",
   "license": "MIT",
@@ -31,7 +31,7 @@
     "check-siblings": "node scripts/sibling-copies.mjs check",
     "refresh-siblings": "node scripts/sibling-copies.mjs refresh && npm install",
     "test": "npm run check-siblings && npm run build && npm run typecheck && node --test --test-global-setup=test/support/global-setup.ts \"test/**/*.test.ts\"",
-    "contract:fixture": "node src/generate/cli.ts --schema test/fixtures/shelf/framework.graphql --schema test/fixtures/shelf/schema.graphql --package shelf.v1 --service ShelfService --out test/fixtures/shelf/proto/shelf.proto && cd test/fixtures/shelf && buf generate"
+    "contract:fixture": "node src/generate/cli.ts --name shelf --schema test/fixtures/shelf/schema.graphql --entity-spec test/fixtures/shelf/entities/item.yaml --entity-spec test/fixtures/shelf/entities/shelf.yaml --package shelf.v1 --service ShelfService --out test/fixtures/shelf/proto/shelf.proto && cd test/fixtures/shelf && buf generate"
   },
   "dependencies": {
     "@bufbuild/protobuf": "2.17.0",
@@ -42,7 +42,7 @@
     "@wundergraph/protographic": "0.25.0",
     "graphql": "16.15.0",
     "graphql-command-runner": "0.1.0",
-    "jwt-tenant-auth": "0.1.0",
+    "jwt-tenant-auth": "0.2.0",
     "node-http-refusal": "0.1.0"
   },
   "peerDependenciesMeta": {

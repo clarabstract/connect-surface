@@ -9,7 +9,7 @@
 // - one operation per call: it loops, threading the lock, and merges the roots;
 // - a response message is the operation's result itself: the root field is hoisted;
 // - declared errors are left out of responses and become messages of their own,
-//   sent as Connect error details;
+//   sent as Connect error details, each field under its own name, never an alias;
 // - enum values are numbered from the lock, never by position;
 // - a response message's numbers come from one lock entry of its own, whatever
 //   shape its result has;
@@ -33,6 +33,7 @@ import {
   print,
   specifiedScalarTypes,
   typeFromAST,
+  visit,
   type FieldNode,
   type GraphQLInputType,
   type GraphQLObjectType,
@@ -245,7 +246,10 @@ function withoutDeclaredErrors(document: ReturnType<typeof parse>, method: strin
       for (const fragment of (s as FieldNode).selectionSet!.selections) {
         if (fragment.kind !== Kind.INLINE_FRAGMENT) continue;
         const name = (fragment as InlineFragmentNode).typeCondition!.name.value;
-        if (!errorSelections.has(name)) errorSelections.set(name, print(fragment.selectionSet));
+        // The runner may alias an error's field where two errors' fields clash in one document; the detail
+        // message, like the runner's `errors`, keeps each field's own name.
+        const unaliased = visit(fragment.selectionSet, { Field: (node) => (node.alias ? { ...node, alias: undefined } : undefined) });
+        if (!errorSelections.has(name)) errorSelections.set(name, print(unaliased));
       }
       return false;
     });

@@ -3,7 +3,7 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Code, ConnectError } from '@connectrpc/connect';
-import { decodeId, newWireId } from 'graphql-command-runner';
+import { decodeId, newWireId } from './support/ids.ts';
 import { Kind } from './fixtures/shelf/gen/shelf_pb.js';
 import { raw } from './support/raw.ts';
 import { startService, tenantA, tenantB, WAYS, type TestService } from './support/service.ts';
@@ -129,6 +129,37 @@ describe('the tenant', () => {
     const both = await service.token({ tenants: { [tenantA]: ['MEMBER'], [tenantB]: ['MEMBER'] } });
     const who = await service.client('connect-json', both, { headers: { 'tenant-id': tenantB } }).whoami({});
     assert.equal(who.tenantId, decodeId(tenantB));
+  });
+
+  test('a token that lists several tenants, marks no default and a request that names none is bad input, and no tenant is picked', async () => {
+    const several = await service.token({ tenants: { [tenantA]: ['MEMBER'], [tenantB]: ['MEMBER'] }, defaultTenant: undefined });
+    for (const way of WAYS) {
+      const error = await refusal(service.client(way, several).addShelf({ name: `Unnamed ${way}` }));
+      assert.equal(error.code, Code.InvalidArgument, way);
+      // Only the message: never the token's list of tenants.
+      assert.doesNotMatch(JSON.stringify({ message: error.rawMessage, metadata: [...error.metadata] }), new RegExp(`${tenantA}|${tenantB}`, 'i'));
+    }
+    const rows = await service.db.connect('postgres').unsafe(`select count(*)::int n from shelf where name like 'Unnamed%'`);
+    assert.equal(rows[0]!.n, 0);
+    // Refused from the headers alone, before the body: the connection closes.
+    const answer = await raw(service.port, `POST ${PATH} HTTP/1.1\nHost: x\nAuthorization: Bearer ${several}\nContent-Type: application/json\nContent-Length: 1000`, '', 3000);
+    assert.equal(answer.status, 400);
+    assert.equal(JSON.parse(answer.body).code, 'invalid_argument');
+    assert.equal(answer.closed, true);
+    // Naming one of them runs the call there.
+    const who = await service.client('connect-json', several, { headers: { 'tenant-id': tenantB } }).whoami({});
+    assert.equal(who.tenantId, decodeId(tenantB));
+  });
+
+  test('a token that lists only one tenant but marks no default runs there', async () => {
+    const one = await service.token({ tenants: { [tenantB]: ['MEMBER'] }, defaultTenant: undefined });
+    const who = await service.client('connect-json', one).whoami({});
+    assert.equal(who.tenantId, decodeId(tenantB));
+  });
+
+  test('a Tenant-Id that is not an ID is bad input', async () => {
+    const error = await refusal(service.client('connect-json', member, { headers: { 'tenant-id': 'not-an-id' } }).whoami({}));
+    assert.equal(error.code, Code.InvalidArgument);
   });
 
   test('a token that fails to check is an internal error, not unauthenticated', async () => {

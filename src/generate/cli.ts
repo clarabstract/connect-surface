@@ -1,10 +1,13 @@
 #!/usr/bin/env node
 // connect-surface-contract: writes a service's .proto and its lock file.
 //
-//   connect-surface-contract --schema spec/framework.graphql --schema spec/schema.graphql \
-//     --package media_wishlist.v1 --service MediaWishlistService \
-//     --out proto/media_wishlist.proto
+//   connect-surface-contract --name media-wishlist --schema spec/schema.graphql \
+//     --entity-spec spec/entities/item.yaml --package media_wishlist.v1 \
+//     --service MediaWishlistService --out proto/media_wishlist.proto
 //
+// --name, --schema and the --entity-spec files are the service's definition,
+// as graphql-command-runner's describeService takes it: the schema without
+// the framework's declarations, which the runner adds, and every entity spec.
 // The lock file sits next to the .proto (`<out>.lock.json`) unless --lock
 // names another path. It is read if it exists and always written back.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -13,24 +16,31 @@ import { parseArgs } from 'node:util';
 import { ContractError, generateContract } from './contract.ts';
 import { describeService } from 'graphql-command-runner';
 
-const USAGE = 'usage: connect-surface-contract --schema <file.graphql>... --package <pkg.v1> --service <Name> --out <file.proto> [--lock <file.lock.json>]';
+const USAGE =
+  'usage: connect-surface-contract --name <service-name> --schema <schema.graphql> [--entity-spec <entity.yaml>]... --package <pkg.v1> --service <Name> --out <file.proto> [--lock <file.lock.json>]';
 
 async function main(): Promise<number> {
   const { values } = parseArgs({
     options: {
-      schema: { type: 'string', multiple: true },
+      name: { type: 'string' },
+      schema: { type: 'string' },
+      'entity-spec': { type: 'string', multiple: true },
       package: { type: 'string' },
       service: { type: 'string' },
       out: { type: 'string' },
       lock: { type: 'string' },
     },
   });
-  if (!values.schema?.length || !values.package || !values.service || !values.out) {
+  if (!values.name || !values.schema || !values.package || !values.service || !values.out) {
     console.error(USAGE);
     return 2;
   }
   const lockPath = values.lock ?? `${values.out}.lock.json`;
-  const description = describeService(values.schema.map((file) => readFileSync(file, 'utf8')));
+  const description = describeService({
+    name: values.name,
+    schema: readFileSync(values.schema, 'utf8'),
+    entitySpecs: (values['entity-spec'] ?? []).map((file) => readFileSync(file, 'utf8')),
+  });
   const contract = generateContract({
     ...description,
     packageName: values.package,

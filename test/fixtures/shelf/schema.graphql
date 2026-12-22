@@ -40,7 +40,8 @@ type Item @spec(path: "entities.item") {
   tags: [String!]
 }
 
-type Caller {
+"""Who the database sees as the caller, as settings of the transaction."""
+type Caller @spec(path: "value-types.caller") {
   tenantId: String!
   userId: String!
   roles: String!

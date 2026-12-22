@@ -5,28 +5,22 @@ import { Code, ConnectError, createContextKey, createContextValues, type Connect
 import { codeFromString } from '@connectrpc/connect/protocol-connect';
 import { connectNodeAdapter } from '@connectrpc/connect-node';
 import { parse, type OperationDefinitionNode } from 'graphql';
-import {
-  MASKED_MESSAGE,
-  NOT_FOUND_MESSAGE,
-  NOT_FOUND_TYPENAME,
-  consoleLogger,
-  errorDetails,
-  neverThrowingLogger,
-  outcomeCode,
-  outcomeOf,
-  type Caller,
-  type CommandRunner,
-  type Logger,
-  type Outcome,
-} from 'graphql-command-runner';
-import { callerOrRefusal, type Authenticate } from 'jwt-tenant-auth';
+import { OUTCOME_CODES, type Caller, type CommandRunner, type ExecuteResult, type ObjectShape, type OperationDescription } from 'graphql-command-runner';
+import { callerOrRefusal, type TokenCheck } from 'jwt-tenant-auth';
 import { DEFAULT_MAX_REQUEST_BODY_SIZE, admitRequest, headersOf, isBodySizeLimit, requestPath } from 'node-http-refusal';
-import { ContractMismatch, fieldByName, messageFrom, variablesFrom } from './messages.ts';
+import { consoleLogger, errorDetails, neverThrowingLogger, type Logger } from './logger.ts';
+import { ContractMismatch, fieldByName, messageFrom, variablesFrom, withLinks } from './messages.ts';
 import { refusalFor, refuse } from './refusal.ts';
 
 
 /** What the surface uses of the command runner. */
-export type Runner = Pick<CommandRunner, 'operations' | 'execute'>;
+export type Runner = Pick<CommandRunner, 'service' | 'execute'>;
+
+/** The one token check: jwt-tenant-auth's `TokenCheck.authenticate`. */
+export type Authenticate = TokenCheck['authenticate'];
+
+/** What a failure outside the runner is answered with: the runner's own message for `internal`. */
+const MASKED_MESSAGE = 'Unexpected error.';
 
 export interface ConnectSurfaceOptions {
   /** The command runner: its operations become the methods, and its `execute` runs every call. */
@@ -46,15 +40,22 @@ export interface ConnectSurface {
   handle(req: IncomingMessage, res: ServerResponse): void | Promise<void>;
 }
 
-function connectCode(outcome: Outcome): Code {
-  return codeFromString(String(outcomeCode(outcome, 'connect'))) ?? Code.Internal;
+function connectCode(outcome: Exclude<ExecuteResult['outcome'], 'ok'>): Code {
+  return codeFromString(String(OUTCOME_CODES[outcome].connect)) ?? Code.Internal;
 }
 
-const REFUSAL_CODES = { unauthenticated: Code.Unauthenticated, badInput: Code.InvalidArgument, notAllowed: Code.PermissionDenied } as const;
+// A request whose token lists several tenants, marks no default and names none is bad input here: a Connect call
+// can name its tenant only in the Tenant-Id header, and the surface never picks one from the token's list.
+const REFUSAL_CODES = {
+  unauthenticated: Code.Unauthenticated,
+  badInput: Code.InvalidArgument,
+  tenantNotNamed: Code.InvalidArgument,
+  notAllowed: Code.PermissionDenied,
+} as const;
 const CALLER = createContextKey<Caller | undefined>(undefined, { description: 'connect-surface caller' });
 
 interface Bound {
-  operation: Runner['operations'][number];
+  operation: OperationDescription;
   method: DescMethod;
 }
 
@@ -68,7 +69,7 @@ interface Bound {
 export function createConnectSurface(options: ConnectSurfaceOptions): ConnectSurface {
   const problems: string[] = [];
   const runner = options?.runner;
-  if (!runner || !Array.isArray(runner.operations) || typeof runner.execute !== 'function') problems.push('runner must be a command runner with operations and execute');
+  if (!runner || !Array.isArray(runner.service?.operations) || typeof runner.execute !== 'function') problems.push('runner must be a command runner with a service and execute');
   if (typeof options?.authenticate !== 'function') problems.push('authenticate must be a function');
   const service = options?.service;
   if (service?.kind !== 'service') problems.push('service must be a service descriptor from the generated code');
@@ -83,16 +84,16 @@ export function createConnectSurface(options: ConnectSurfaceOptions): ConnectSur
   const callers = new WeakMap<IncomingMessage, Caller>();
 
   /** The Connect error for an outcome other than success. */
-  function failure(outcome: Outcome, result: Awaited<ReturnType<Runner['execute']>>, operation: string): ConnectError {
-    const code = connectCode(outcome);
-    const first = result.errors?.[0];
-    if (first) return new ConnectError(first.message, code);
-    const payload = result.data?.[operation] as { errors?: { __typename: string; message: string }[] } | null | undefined;
-    const declared = payload ? payload.errors?.[0] : { __typename: NOT_FOUND_TYPENAME, message: NOT_FOUND_MESSAGE };
-    if (!declared) return new ConnectError(MASKED_MESSAGE, Code.Internal);
+  function failure(result: Exclude<ExecuteResult, { outcome: 'ok' }>, operation: OperationDescription): ConnectError {
+    const code = connectCode(result.outcome);
+    if (!('errors' in result)) return new ConnectError(result.message, code);
+    // The first declared error, as a detail in its own message. A null entity's NotFound is no member of a payload.
+    const [declared] = result.errors;
     const desc = details.get(declared.__typename);
     if (!desc) throw new ContractMismatch(`the contract has no message for the error ${declared.__typename}`);
-    return new ConnectError(declared.message, code, undefined, [{ desc, value: create(desc, messageFrom(declared, desc)) }]);
+    const member = errorMembers(operation).find((m) => m.type === declared.__typename);
+    const value = (member ? withLinks(declared, { ...member, nullable: false }) : declared) as Record<string, unknown>;
+    return new ConnectError(declared.message, code, undefined, [{ desc, value: create(desc, messageFrom(value, desc)) }]);
   }
 
   async function call({ operation, method }: Bound, request: Record<string, unknown>, context: HandlerContext) {
@@ -103,9 +104,9 @@ export function createConnectSurface(options: ConnectSurfaceOptions): ConnectSur
     try {
       const variables = variablesFrom(request, method.input);
       const result = await runner.execute({ document: operation.responseDocument, variables, operationName: operation.name, caller });
-      const outcome = outcomeOf(result, operation);
-      if (outcome) throw failure(outcome, result, operation.name);
-      const value = result.data![operation.name];
+      if (result.outcome !== 'ok') throw failure(result, operation);
+      // The result as every surface sends it, with each link in the message the contract puts round it.
+      const value = withLinks(result.result, operation.responseShape);
       const output = method.output;
       let init: Record<string, unknown>;
       if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
@@ -118,9 +119,10 @@ export function createConnectSurface(options: ConnectSurfaceOptions): ConnectSur
       return create(output, init);
     } catch (error) {
       if (error instanceof ConnectError) throw error;
-      logger.error(error instanceof ContractMismatch ? 'the Connect contract is out of date' : 'a Connect call failed outside the runner', {
+      const mismatch = error instanceof ContractMismatch;
+      logger.error(mismatch ? 'the Connect contract is out of date' : 'a Connect call failed outside the runner', {
         method: method.name,
-        error: errorDetails(error),
+        error: errorDetails(error, mismatch),
       });
       throw new ConnectError(MASKED_MESSAGE, Code.Internal);
     }
@@ -154,6 +156,7 @@ export function createConnectSurface(options: ConnectSurfaceOptions): ConnectSur
           return undefined;
         }
         if (result.outcome === 'internal') return refusalFor(req, new ConnectError(MASKED_MESSAGE, Code.Internal));
+        // Only the message: a tenantNotNamed's list of tenants is never sent.
         const code = REFUSAL_CODES[result.outcome];
         return refusalFor(req, new ConnectError(result.message, code, code === Code.Unauthenticated ? { 'www-authenticate': 'Bearer' } : undefined));
       },
@@ -190,7 +193,7 @@ export function createConnectSurface(options: ConnectSurfaceOptions): ConnectSur
 function bindMethods(runner: Runner, service: DescService, problems: string[]): Bound[] {
   const methods = new Map(service.methods.map((m) => [m.name, m]));
   const bound: Bound[] = [];
-  for (const operation of runner.operations) {
+  for (const operation of runner.service.operations) {
     const name = operation.name.charAt(0).toUpperCase() + operation.name.slice(1);
     const method = methods.get(name);
     methods.delete(name);
@@ -211,4 +214,12 @@ function bindMethods(runner: Runner, service: DescService, problems: string[]): 
   }
   for (const name of methods.keys()) problems.push(`the contract's method ${name} has no operation in the schema; write the contract again`);
   return bound;
+}
+
+/** The declared errors an operation's payload can hold, by type. */
+function errorMembers(operation: OperationDescription): readonly ObjectShape[] {
+  const shape = operation.responseShape;
+  if (shape.kind !== 'object') return [];
+  for (const { shape: field } of shape.fields) if (field.kind === 'errors') return field.members;
+  return [];
 }

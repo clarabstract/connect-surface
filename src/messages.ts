@@ -10,6 +10,7 @@
 import { Code, ConnectError } from '@connectrpc/connect';
 import type { DescEnum, DescField, DescMessage } from '@bufbuild/protobuf';
 import { isWrapperDesc } from '@bufbuild/protobuf/wkt';
+import type { ObjectShape, ResponseShape } from 'graphql-command-runner';
 
 type Obj = Record<string, unknown>;
 
@@ -136,4 +137,39 @@ function listOut(items: unknown[], field: DescField | undefined): unknown[] {
     if (field.listKind === 'message') return messageFrom(item as Obj, field.message);
     return item;
   });
+}
+
+// ---- links ----
+
+type Shape = ResponseShape;
+
+/**
+ * A value of the runner's `result` with each link as the message the
+ * contract puts round it: the runner gives a link as the bare ID, and the
+ * generated document, which the contract is written from, selects it as
+ * `{ id }`.
+ */
+export function withLinks(value: unknown, shape: Shape): unknown {
+  if (value === null || value === undefined) return value;
+  switch (shape.kind) {
+    case 'link':
+      return { id: value };
+    case 'list':
+      return (value as unknown[]).map((item) => withLinks(item, shape.item));
+    case 'object':
+      return objectWithLinks(value as Obj, shape);
+    case 'errors':
+      return (value as Obj[]).map((item) => {
+        const member = shape.members.find((m) => m.type === item['__typename']);
+        return member ? objectWithLinks(item, member) : item;
+      });
+    default:
+      return value;
+  }
+}
+
+function objectWithLinks(value: Obj, shape: ObjectShape): Obj {
+  const out: Obj = { ...value };
+  for (const { name, shape: field } of shape.fields) if (Object.hasOwn(value, name)) out[name] = withLinks(value[name], field);
+  return out;
 }

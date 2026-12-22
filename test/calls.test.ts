@@ -4,7 +4,7 @@
 import { after, before, describe, test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Code, ConnectError } from '@connectrpc/connect';
-import { isWireId } from 'graphql-command-runner';
+import { isWireId, newWireId } from './support/ids.ts';
 import { Kind, NotFoundSchema, TitleTakenSchema } from './fixtures/shelf/gen/shelf_pb.js';
 import { startService, tenantA, WAYS, type TestService } from './support/service.ts';
 
@@ -83,7 +83,9 @@ for (const way of WAYS) {
     test('a query for an ID that matches nothing is not found', async () => {
       const error = await refusal(service.client(way, member).item({ id: '0'.repeat(26) }));
       assert.equal(error.code, Code.NotFound);
-      assert.equal(error.findDetails(NotFoundSchema)[0]?.message, 'Nothing was found in this tenant.');
+      const [detail] = error.findDetails(NotFoundSchema);
+      assert.ok(detail?.message, 'a NotFound detail with a message');
+      assert.equal(error.rawMessage, detail.message);
     });
   });
 }
@@ -134,7 +136,9 @@ describe('outcomes', () => {
     assert.doesNotMatch(JSON.stringify(error), /secret|handler\.ts/);
     const rows = await service.db.connect('postgres').unsafe(`select count(*)::int n from item where title = 'Thrown'`);
     assert.equal(rows[0]!.n, 0);
-    assert.ok(service.logs.some((l) => l.level === 'error' && JSON.stringify(l.details).includes('secret internal detail')));
+    // The runner logs it, by the operation and never the message; the surface has nothing of its own to log.
+    assert.ok(service.failures.some((f) => f.operation === 'addItemThenThrow'));
+    assert.doesNotMatch(JSON.stringify(service.failures), /secret internal detail/);
   });
 
   test('a list argument keeps null apart from empty', async () => {
@@ -179,7 +183,7 @@ describe('outcomes', () => {
 
   test('each tenant sees only its own rows', async () => {
     const item = (await client().addItem(newItem('Mine'))).item!;
-    const stranger = await service.token({ tenants: { [(await import('graphql-command-runner')).newWireId()]: ['MEMBER'] } });
+    const stranger = await service.token({ tenants: { [newWireId()]: ['MEMBER'] } });
     const error = await refusal(service.client('connect-json', stranger).item({ id: item.id }));
     assert.equal(error.code, Code.NotFound);
   });

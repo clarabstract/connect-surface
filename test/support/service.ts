@@ -5,13 +5,14 @@ import http from 'node:http';
 import net from 'node:net';
 import { createClient, type Client, type Interceptor, type Transport } from '@connectrpc/connect';
 import { createConnectTransport, createGrpcWebTransport } from '@connectrpc/connect-node';
-import { createCommandRunner, IDEMPOTENCY_KEY_TABLE_SQL, loadTypeDefs, newWireId, type CommandRunner, type Logger } from 'graphql-command-runner';
+import { createCommandRunner, IDEMPOTENCY_KEY_TABLE_SQL, type CommandRunner, type FailureRecord } from 'graphql-command-runner';
 import { createTokenCheck, type TokenCheck } from 'jwt-tenant-auth';
 import { startLocalIssuer, type LocalIssuer, type LocalTokenRequest } from 'jwt-tenant-auth/local-issuer';
-import { createConnectSurface, type ConnectSurfaceOptions } from '../../src/index.ts';
+import { createConnectSurface, type ConnectSurfaceOptions, type Logger } from '../../src/index.ts';
 import { ShelfService } from '../fixtures/shelf/gen/shelf_pb.js';
-import { SCHEMA_FILES, handlers, shelfTables } from '../fixtures/shelf/service.ts';
+import { handlers, shelfDefinition, shelfTables } from '../fixtures/shelf/service.ts';
 import { createTestDatabase, ROLES, type TestDatabase } from './cluster.ts';
+import { newWireId } from './ids.ts';
 
 export const AUDIENCE = 'https://shelf.example.test/mcp';
 export const READ = 'shelf:read';
@@ -37,6 +38,8 @@ export interface TestService {
   tokenCheck: TokenCheck;
   db: TestDatabase;
   logs: LogLine[];
+  /** What the runner logged of each `internal` outcome. */
+  failures: FailureRecord[];
   /** A token for a new user in `tenants` (tenant -> roles); the first tenant is the default. */
   token(request?: Partial<LocalTokenRequest>): Promise<string>;
   /** A generated client for the service, sending `token` (and any other headers) on every call. */
@@ -83,14 +86,17 @@ export function transportFor(base: string, way: Way, headers: Record<string, str
 
 export async function startService(label: string): Promise<TestService> {
   const db = await createTestDatabase(label);
-  await db.migrate(shelfTables(ROLES.service) + IDEMPOTENCY_KEY_TABLE_SQL.replaceAll(':service_login', ROLES.service));
+  await db.migrate(`${shelfTables(ROLES.service)}
+${IDEMPOTENCY_KEY_TABLE_SQL}
+GRANT SELECT, INSERT, UPDATE ON idempotency_key TO ${ROLES.service};`);
   const sql = db.connect(ROLES.service);
   const logs: LogLine[] = [];
   const logger: Logger = {
     error: (message, details) => logs.push({ level: 'error', message, ...(details ? { details } : {}) }),
     warn: (message, details) => logs.push({ level: 'warn', message, ...(details ? { details } : {}) }),
   };
-  const runner = await createCommandRunner({ typeDefs: await loadTypeDefs(SCHEMA_FILES), handlers, sql, serviceName: 'shelf', logger });
+  const failures: FailureRecord[] = [];
+  const runner = await createCommandRunner({ ...shelfDefinition(), handlers, sql, logFailure: (failure) => failures.push(failure) });
   const issuer = await startLocalIssuer({ mode: 'test' });
   const tokenCheck = createTokenCheck({ mode: 'test', audience: AUDIENCE, trustedIssuers: [issuer.trustedIssuer] });
   const options: ConnectSurfaceOptions = { runner, authenticate: tokenCheck.authenticate, service: ShelfService, logger };
@@ -104,6 +110,7 @@ export async function startService(label: string): Promise<TestService> {
     tokenCheck,
     db,
     logs,
+    failures,
     token(request = {}) {
       const tenants = request.tenants ?? { [tenantA]: ['MEMBER'] };
       return issuer.issueToken({

@@ -84,7 +84,8 @@ Run it whenever the schema changes, and commit all three outputs: the
 ```
 npm install --save-dev connect-surface @wundergraph/protographic@0.25.0 @bufbuild/buf@1.75.0 @bufbuild/protoc-gen-es@2.17.0
 
-npx connect-surface-contract --schema spec/framework.graphql --schema spec/schema.graphql \
+npx connect-surface-contract --name media-wishlist --schema spec/schema.graphql \
+  --entity-spec spec/entities/item.yaml \
   --package media_wishlist.v1 --service MediaWishlistService \
   --out proto/media_wishlist.proto
 npx buf generate
@@ -94,8 +95,12 @@ npx buf generate
   it, `proto/media_wishlist.proto.lock.json` (`--lock <file>` puts it
   elsewhere). It reads the lock if it exists. **Never delete or hand-edit the
   lock**: it is what keeps every field and enum value at its number.
-- It reads the schema exactly as the command runner does (it adds the
-  `idempotencyKey` argument to mutations, for example), with no database.
+- `--name`, `--schema` and every `--entity-spec` are the service's
+  definition, as the command runner takes it: the schema without the
+  framework's declarations, which the runner adds, and one `--entity-spec`
+  per entity spec file. It reads them exactly as the command runner does (it
+  adds the `idempotencyKey` argument to mutations, for example), with no
+  database, and refuses a definition the runner would refuse.
 - `buf generate` turns the `.proto` into code. A `buf.yaml` and a
   `buf.gen.yaml` like these (the ones in `test/fixtures/shelf/`):
 
@@ -125,8 +130,8 @@ npx buf generate
 From code: `import { describeService, generateContract } from 'connect-surface/generate'`.
 `generateContract({ schema, operations, packageName, serviceName, lock? })`
 returns `{ proto, lock }` as text; `schema` and `operations` can come from
-`describeService(typeDefs)` (graphql-command-runner's, re-exported) or from a
-command runner.
+`describeService({ name, schema, entitySpecs })` (graphql-command-runner's,
+re-exported) or from a command runner's `service`.
 
 ### What the contract looks like
 
@@ -182,7 +187,8 @@ const connect = createConnectSurface({
   authenticate: tokenCheck.authenticate,   // from createTokenCheck
   service: MediaWishlistService,           // the generated service descriptor
   maxRequestBodySize: 1024 * 1024,         // the default
-  logger,                                  // { error, warn }; console by default; one that throws is ignored
+  logger,                                  // { error, warn }; console by default; one that throws is ignored.
+                                           // The runner logs its own failures through its logFailure.
 });
 
 // In the host's router:
@@ -195,7 +201,7 @@ server.on('checkContinue', route);
 function createConnectSurface(options: ConnectSurfaceOptions): ConnectSurface;
 
 interface ConnectSurfaceOptions {
-  runner: Pick<CommandRunner, 'operations' | 'execute'>;
+  runner: Pick<CommandRunner, 'service' | 'execute'>;
   authenticate: TokenCheck['authenticate'];
   service: DescService;
   maxRequestBodySize?: number;
@@ -215,7 +221,7 @@ mutation that is), or a request message missing one of the operation's
 arguments. Write the contract again when it says so.
 
 Exports: `createConnectSurface` and the types `ConnectSurfaceOptions`,
-`ConnectSurface` and `Runner`. From `connect-surface/generate`:
+`ConnectSurface`, `Runner`, `Authenticate` and `Logger`. From `connect-surface/generate`:
 `generateContract`, `describeService`, `ContractError`, `protocJsonName` and
 their types.
 
@@ -241,10 +247,10 @@ caller's own cache may keep it.
 | Outcome (runner) | Connect code | HTTP (Connect protocol) | Body |
 | --- | --- | --- | --- |
 | A declared error | `failed_precondition` | 400 | its `message`, and a detail of the error's type (`shelf.v1.TitleTaken`) holding its fields |
-| `NotFound` in a payload, or a query for one record (a nullable entity) that found none; any other null result is a success with its field unset | `not_found` | 404 | its `message` (`Nothing was found in this tenant.` for the query), and a `NotFound` detail |
-| Bad input (malformed values, a handler's `badInput`) | `invalid_argument` | 400 | the runner's message |
+| `NotFound` in a payload, or a query for one record (a nullable entity) that found none; any other null result is a success with its field unset | `not_found` | 404 | its `message` (the runner's, for the query), and a `NotFound` detail |
+| Bad input (malformed values, a handler's `BadInputError`) | `invalid_argument` | 400 | the runner's message |
 | A role or scope not allowed | `permission_denied` | 403 | the runner's message |
-| An unexpected failure | `internal` | 500 | `Unexpected error.`; the cause is logged |
+| An unexpected failure | `internal` | 500 | `Unexpected error.`; the runner logs it through its `logFailure` |
 | A contract that doesn't fit what the runner returned | `internal` | 500 | `Unexpected error.`; logged as "the Connect contract is out of date" |
 
 A caller branches on the detail's type (`findDetails(TitleTakenSchema)` in
@@ -263,7 +269,7 @@ HTTP/2 the answer's stream is reset instead; see above.)
 | --- | --- | --- | --- |
 | No valid token (missing, forged, expired, another audience, no user) | `unauthenticated` | 401 JSON, `WWW-Authenticate: Bearer` | 200, `grpc-status: 16` |
 | A `Tenant-Id` the token doesn't list, a token with no tenant | `permission_denied` | 403 JSON | `grpc-status: 7` |
-| Several tenants, none named, no default; a malformed `Tenant-Id` | `invalid_argument` | 400 JSON | `grpc-status: 3` |
+| Several tenants, none named, no default (jwt-tenant-auth's `tenantNotNamed`; the surface never picks one, and the answer doesn't list them); a malformed `Tenant-Id` | `invalid_argument` | 400 JSON | `grpc-status: 3` |
 | The token check throws (issuer keys unreachable) | `internal` | 500 JSON, `Unexpected error.` | `grpc-status: 13` |
 | A stated `Content-Length` over the limit (valid token) | `resource_exhausted` | 429 JSON | `grpc-status: 8` |
 
