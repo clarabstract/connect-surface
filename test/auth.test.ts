@@ -56,8 +56,24 @@ describe('without a valid token', () => {
         assert.equal(answer.status, 401, `${method} ${path}`);
         assert.equal(answer.headers['www-authenticate'], 'Bearer');
         assert.equal(JSON.parse(answer.body).code, 'unauthenticated');
+        assert.ok(Buffer.byteLength(answer.body, 'latin1') <= 1024, `${answer.body.length} bytes`);
         assert.equal(answer.closed, true);
       }
+    }
+  });
+
+  test('a refusal stays within 1 KiB whatever message the token check gives', async () => {
+    const wordy = await service.serve({ authenticate: async () => ({ ok: false, outcome: 'unauthenticated', message: `No. ${'x'.repeat(5000)}` }) });
+    try {
+      const answer = await raw(wordy.port, `POST ${PATH} HTTP/1.1\nHost: x\nContent-Type: application/json\nContent-Length: 2`, '{}');
+      assert.equal(answer.status, 401);
+      assert.ok(Buffer.byteLength(answer.body, 'latin1') <= 1024, `${answer.body.length} bytes`);
+      assert.deepEqual(JSON.parse(answer.body), { code: 'unauthenticated', message: 'The request was refused.' });
+      const grpcWeb = await raw(wordy.port, `POST ${PATH} HTTP/1.1\nHost: x\nContent-Type: application/grpc-web+proto\nContent-Length: 5`, Buffer.alloc(5));
+      assert.equal(grpcWeb.headers['grpc-status'], '16');
+      assert.ok(grpcWeb.text.length <= 1024, `${grpcWeb.text.length} bytes in all`);
+    } finally {
+      await wordy.close();
     }
   });
 

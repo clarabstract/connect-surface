@@ -304,8 +304,13 @@ refusal itself instead, with connect-es's own error encoders.
   the one list sets both what a request may use and what an answer may be
   compressed with). A compressed request (`Content-Encoding: gzip` on the
   Connect protocol, `Grpc-Encoding` on gRPC-Web) is refused as
-  `unimplemented`, and nothing runs. Answers are never compressed, whatever
-  `Accept-Encoding` says; a host that wants that can put it in front.
+  `unimplemented`, after the token check, and nothing runs. Nothing is ever
+  decompressed, so the body limit holds for what a body would decompress to
+  as well. Answers are never compressed, whatever `Accept-Encoding` says; a
+  host that wants that can put it in front.
+- **Refusals are small:** a refusal answered from the headers (no valid
+  token among them) has a body of at most 1 KiB. A token check message that
+  would make it longer gives way to `The request was refused.`
 - **`Expect: 100-continue`:** the surface sends `100 Continue` itself, and
   only once the token check and the stated length have passed. This needs the
   server's `checkContinue` event routed to `handle`.

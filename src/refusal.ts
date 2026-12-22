@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import type { ConnectError } from '@connectrpc/connect';
+import { ConnectError } from '@connectrpc/connect';
 import { codeToHttpStatus, errorToJsonBytes } from '@connectrpc/connect/protocol-connect';
 import { setTrailerStatus } from '@connectrpc/connect/protocol-grpc';
 import { answerAndClose, type Refusal } from 'node-http-refusal';
@@ -14,8 +14,18 @@ import { answerAndClose, type Refusal } from 'node-http-refusal';
 
 const GRPC = /^application\/grpc(?:-web(?:-text)?)?(?:[+;]|$)/i;
 
-/** `error` as an answer in the form the request's protocol reads errors in. */
+/** The most a refusal's body may hold: a refusal without a valid token, among others, stays under 1 KiB. */
+export const MAX_REFUSAL_BODY = 1024;
+
+/** `error` as an answer in the form the request's protocol reads errors in, its body at most 1 KiB. */
 export function refusalFor(req: IncomingMessage, error: ConnectError): Refusal {
+  const answer = answerFor(req, error);
+  // The message comes from the token check, whose wording may change: one that won't fit gives way to a fixed one.
+  const tooLong = (answer.body?.length ?? 0) > MAX_REFUSAL_BODY || Buffer.byteLength(error.rawMessage) > MAX_REFUSAL_BODY;
+  return tooLong ? answerFor(req, new ConnectError('The request was refused.', error.code, error.metadata)) : answer;
+}
+
+function answerFor(req: IncomingMessage, error: ConnectError): Refusal {
   const headers: Record<string, string> = {};
   error.metadata.forEach((value, name) => (headers[name] = value));
   const contentType = req.headers['content-type'] ?? '';
